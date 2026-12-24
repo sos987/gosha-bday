@@ -55,12 +55,13 @@ body.touch #cash{bottom:200px}
 body.touch #stat{bottom:10px}body.touch #kmh{font-size:38px}body.touch #money{font-size:16px}body.touch #act{bottom:128px}
 
 @media(max-width:560px){#plate{top:12px;left:calc(50% + 4px);max-width:40vw;padding:4px 9px}#plate b{font-size:17px}#menu button{min-width:0;padding:0 11px;font-size:16px}#task{max-width:180px}}
+@media(min-height:461px) and (max-height:680px){body.touch #menu{gap:5px}body.touch #menu button{min-height:36px;padding-top:0;padding-bottom:0;font-size:15px}}
 @media(max-height:460px){#menu{flex-direction:row;gap:6px}#plate{top:62px}#tip{top:126px}#act{bottom:84px}#stick{width:118px;height:118px}#task{top:130px}#mini{width:104px}#menu button{padding:0 10px;min-width:0}}
 </style>
 <div id="hud" hidden>
  <canvas id="mini" width="352" height="352" role="button" aria-label="Open city map"></canvas>
  <div id="plate"><b></b><span></span></div>
- <div id="menu"><button id="bmap">Map</button><button id="btaxi">Taxi</button><button id="btime">Sunset</button><button id="bcam">Camera</button><button id="bhol">Holiday</button><button id="bsnd">Sound on</button></div>
+ <div id="menu"><button id="bmap">Map</button><button id="btaxi">Taxi</button><button id="btime">Sunset</button><button id="bcam">Camera</button><button id="brad">Radio</button><button id="bhol">Holiday</button><button id="bsnd">Sound on</button></div>
  <div id="task" hidden></div><div id="tip" hidden></div><div id="cash"></div>
  <div id="stat"><div id="kmh"><span>0</span><small>km/h</small></div><div id="fuel"></div><div id="purse"></div><div id="money"></div></div>
  <div id="touch" hidden><div id="stick"><i></i></div><button id="act">Exit</button></div>
@@ -81,7 +82,7 @@ body.touch #stat{bottom:10px}body.touch #kmh{font-size:38px}body.touch #money{fo
 #sheet{position:relative}#sheet canvas{width:100%;height:100%;display:block}
 #sheet button{position:absolute;transform:translate(-50%,-50%);min-height:0;background:none;padding:9px;display:flex;gap:5px;align-items:center;color:#14202a;font-size:15px;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 #sheet button::before{content:"";width:15px;height:15px;border-radius:50%;background:#fff;border:4px solid #7a8791;flex:none}#sheet button.f::before{border-color:var(--red)}
-#sheet button.bakery::before{border-color:#c98a2b}#sheet button.garage::before{border-color:#4a5560}#sheet button.pump::before{border-color:#2f8a5b}
+#sheet button.bakery::before{border-color:#c98a2b}#sheet button.garage::before{border-color:#4a5560}#sheet button.pump::before{border-color:#2f8a5b}#sheet button.police::before{border-color:#1d4fd3}#sheet button.jug::before{border-color:#35a7e8}
 #sheet button span{position:absolute;left:29px}
 #me{position:absolute;width:0;height:0;border:9px solid transparent;border-bottom:22px solid var(--red);margin:-20px 0 0 -9px;transform-origin:9px 20px;filter:drop-shadow(0 0 2px #fff)}
 #map footer{padding:8px 16px 10px;font-size:14px}
@@ -89,17 +90,18 @@ body.touch #stat{bottom:10px}body.touch #kmh{font-size:38px}body.touch #money{fo
 <section id="map" hidden aria-label="City map">
  <header><h2>Belgrade</h2><button class="z" id="zo" aria-label="Zoom out">−</button><button class="z" id="zi" aria-label="Zoom in">+</button><button id="mx">Close</button></header>
  <div id="pan"><div id="sheet"><canvas id="big"></canvas><div id="dots"></div><div id="me"></div></div></div>
- <footer>Tap a landmark to travel there. Streets © OpenStreetMap contributors (ODbL), via EqualStreetNames. Ordinary buildings, terrain and landmark models are approximations.</footer>
+ <footer>Tap a landmark to travel there. Streets © OpenStreetMap contributors (ODbL), via EqualStreetNames. Radio list: Radio Browser. Ordinary buildings, terrain and landmark models are approximations.</footer>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="world.js?v=1505"></script>
-<script src="graffiti.js?v=1505"></script>
-<script src="landmarks.js?v=1505"></script>
-<script src="vehicles.js?v=1505"></script>
-<script src="family.js?v=1505"></script>
-<script src="traffic.js?v=1505"></script>
-<script src="extras.js?v=1505"></script>
-<script src="street.js?v=1505"></script>
-<script src="holiday.js?v=1505"></script>
-<script src="game.js?v=1505"></script>
+<script src="world.js?v=1550"></script>
+<script src="graffiti.js?v=1550"></script>
+<script src="landmarks.js?v=1550"></script>
+<script src="vehicles.js?v=1550"></script>
+<script src="family.js?v=1550"></script>
+<script src="traffic.js?v=1550"></script>
+<script src="extras.js?v=1550"></script>
+<script src="street.js?v=1550"></script>
+<script src="radio.js?v=1550"></script>
+<script src="holiday.js?v=1550"></script>
+<script src="game.js?v=1550"></script>
 </body></html>
