@@ -7,7 +7,8 @@ const VK = { // half width, half length, mass, wheel positions, wheel radius, en
   van: { hw: 1.02, hl: 2.5, m: 1900, wb: [1.55, -1.5], tr: .86, r: .35, acc: 9, top: 42, turn: .85 },
   bus: { hw: 1.27, hl: 5.75, m: 9500, wb: [3.5, -3.1], tr: 1.08, r: .48, acc: 6, top: 28, turn: .55 },
   tram: { hw: 1.2, hl: 3.86, m: 30000, wb: [2.1, -2.1], tr: .8, r: .34, acc: 5, top: 20, turn: .4 },
-  pufna: { hw: .96, hl: 2, m: 1050, wb: [1.28, -1.24], tr: .855, r: .33, acc: 10.5, top: 46, turn: 1 }
+  pufna: { hw: .96, hl: 2, m: 1050, wb: [1.28, -1.24], tr: .855, r: .33, acc: 10.5, top: 46, turn: 1 },
+  fam: { hw: .93, hl: 2.08, m: 1150, wb: [1.3, -1.28], tr: .79, r: .325, acc: 11, top: 48, turn: 1 }
 };
 const KINDS = Object.keys(VK);
 function paintMat() {
@@ -19,7 +20,7 @@ function wheelInto(m, x, y, z, r, w) {
   const add = (g, c) => { g.rotateZ(Math.PI / 2); m.add(g, c, m.at(x, y, z)) };
   add(new T.CylinderGeometry(r, r, w, 16), 0x1b1b1d); add(new T.CylinderGeometry(r * .66, r * .66, w + .02, 14), 0xb9bec2); add(new T.CylinderGeometry(r * .5, r * .5, w + .03, 5), 0x4a4f54); add(new T.CylinderGeometry(r * .16, r * .16, w + .05, 8), 0xe2e5e7)
 }
-function wheelGeo(kind) { const v = VK[kind], m = new Model(); wheelInto(m, 0, 0, 0, v.r, kind === 'bus' ? .32 : .21); return m.mesh().geometry }
+function wheelGeo(kind) { const v = VK[kind], m = new Model(); if (kind === 'fam') { FAM.wheel(m, 0, 0, 0); return m.mesh().geometry } wheelInto(m, 0, 0, 0, v.r, kind === 'bus' ? .32 : .21); return m.mesh().geometry }
 function paintAttr(g) { const c = g.attributes.color, p = new Float32Array(c.count), k = lin(PAINT); for (let i = 0; i < c.count; i++) if (Math.abs(c.getX(i) - k.r) + Math.abs(c.getY(i) - k.g) + Math.abs(c.getZ(i) - k.b) < .002) { p[i] = 1; c.setXYZ(i, 1, 1, 1) } g.setAttribute('paint', new T.BufferAttribute(p, 1)); return g }
 // Pufna: an invented one-box family car, lofted from cross-sections so that it is round everywhere
 function pufnaGeo(wheels) {
@@ -42,7 +43,7 @@ function pufnaGeo(wheels) {
   return paintAttr(m.mesh(W.mat.solid).geometry)
 }
 function carGeo(kind, wheels = true) {
-  if (kind === 'pufna') return pufnaGeo(wheels);
+  if (kind === 'fam') return FAM.body(wheels); if (kind === 'pufna') return pufnaGeo(wheels);
   const v = VK[kind], m = new Model(), tram = kind === 'tram', bus = kind === 'bus' || tram, W2 = v.hw - .07;
   // quad on a tapered cabin face: corners bl, br, tr, tl; u,v window inside it; pushed out slightly
   const V3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -72,7 +73,7 @@ function carGeo(kind, wheels = true) {
   const g = m.mesh(W.mat.solid).geometry; return paintAttr(g)
 }
 function lampsGeo(kind, part) { // part: 'head', 'tail' or both
-  if (kind === 'pufna') { const m = new Model(), d = (x, y, z, q, c) => { const o = new T.CylinderGeometry(q, q, .05, 20); o.rotateX(Math.PI / 2); m.add(o, c, m.at(x, y, z)) }; for (const s of [-1, 1]) { if (part !== 'tail') { d(s * .5, .72, -1.97, .145, 0xfff6dc); d(s * .73, .6, -1.9, .05, 0xf5a623) } if (part !== 'head') { d(s * .62, .8, 1.97, .1, 0xd81f1a); d(s * .62, .62, 1.96, .05, 0xf5a623) } } return m.mesh().geometry }
+  if (kind === 'fam') return FAM.lamps(part); if (kind === 'pufna') { const m = new Model(), d = (x, y, z, q, c) => { const o = new T.CylinderGeometry(q, q, .05, 20); o.rotateX(Math.PI / 2); m.add(o, c, m.at(x, y, z)) }; for (const s of [-1, 1]) { if (part !== 'tail') { d(s * .5, .72, -1.97, .145, 0xfff6dc); d(s * .73, .6, -1.9, .05, 0xf5a623) } if (part !== 'head') { d(s * .62, .8, 1.97, .1, 0xd81f1a); d(s * .62, .62, 1.96, .05, 0xf5a623) } } return m.mesh().geometry }
   const v = VK[kind], m = new Model(), y = VK[kind].hw > 1.1 ? .72 : kind === 'van' ? .64 : .57, x = v.hw * (VK[kind].hw > 1.1 ? .78 : .72); for (const s of [-1, 1]) { if (part !== 'tail') m.box(s * x, y, -v.hl - .045, v.hw * .3, .14, .07, 0xfff6dc); if (part !== 'head') { m.box(s * v.hw * .82, y + .08, v.hl + .015, v.hw * .22, .2, .07, 0xd81f1a); m.box(s * v.hw * .82, y + .02, v.hl + .02, v.hw * .22, .05, .07, 0xf5a623) } } return m.mesh().geometry
 }
 
