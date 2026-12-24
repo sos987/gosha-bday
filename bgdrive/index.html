@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Beograd Drive</title>
-<meta name="claude:search" content="Open-world 3D driving and walking game set in Belgrade, Serbia, with real street layout, both river banks, three bridges and 31 landmarks to find. Drive a car, get out and walk, take taxi fares, or jump around with the city map. Works with keyboard or touch. Low-poly city look with day, sunset and night, similar to an open-world taxi game.">
+<meta name="claude:search" content="Open-world 3D driving and walking game set in Belgrade, Serbia, with real street layout, both river banks, three bridges, the Terazije tunnel and 50 landmarks. Drive a car, van or city bus, walk, take taxi fares, pick up dinars and spend them at bakeries and garages, and meet comic characters at night. Keyboard or a single touch joystick. Low-poly look with day, sunset and night, similar to an open-world taxi game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 </style>
 <section id="title">
  <h1>Beograd<br>Drive</h1>
- <p>Real streets, both rivers, 31 landmarks. Drive it, then get out and walk it.</p>
+ <p>Real streets, both rivers, 50 landmarks. Drive it, then get out and walk it.</p>
  <div id="bar"><i></i></div>
  <div class="row"><button id="go" disabled>Loading the city…</button><span id="keys"></span></div>
 </section>
@@ -42,26 +42,37 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 #menu button{background:#12324bdd;padding:0 14px;min-width:92px}#menu button.on{background:var(--red)}
 #stat{position:absolute;right:16px;bottom:14px;text-align:right;text-shadow:0 2px 6px #000a}
 #kmh{font-weight:900;font-size:58px;line-height:.85}#kmh small{font-size:18px;font-weight:700;margin-left:4px}
-#money{font-size:19px;font-weight:700}
+#money{font-size:16px;font-weight:700}#purse{font-size:25px;font-weight:900;line-height:1.1}
+#fuel{font-size:16px;font-weight:700}#fuel.low{color:#ffb3a8}
+#cash{position:absolute;right:16px;bottom:150px;font-size:24px;font-weight:900;text-shadow:0 2px 6px #000a}#cash.up{color:#ffe07a}#cash.dn{color:#ffb3a8}
+body.touch #cash{bottom:200px}
 #task{position:absolute;left:12px;top:calc(clamp(104px,17vw,176px) + 26px);background:#12324bdd;padding:8px 12px;border-radius:7px;max-width:210px;font-size:16px}#task b{display:block;font-size:19px}
 #tip{position:absolute;left:50%;top:76px;transform:translateX(-50%);background:#0d2436c4;border-radius:6px;padding:4px 11px;font-size:15px;text-align:center;max-width:min(340px,44vw)}
 #touch button{position:absolute;background:#12324bb8;border:2px solid #ffffff8c;border-radius:50%;width:74px;height:74px;touch-action:none;padding:0}
 #touch button.dn{background:var(--red)}
-#gas{right:18px;bottom:96px;height:96px!important;width:84px!important;border-radius:26px!important}#brk{right:114px;bottom:86px}#act{right:22px;bottom:204px}#hb{right:114px;bottom:172px}
-#stick{position:absolute;left:22px;bottom:26px;width:136px;height:136px;border-radius:50%;background:#12324b66;border:2px solid #ffffff80;pointer-events:auto;touch-action:none}#stick i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:#ffffffd0}
-body.touch #stat{bottom:10px}body.touch #kmh{font-size:38px}body.touch #money{font-size:16px}
+#act{right:22px;bottom:96px;width:88px!important;height:88px!important;font-size:19px}
+#stick{position:absolute;left:24px;bottom:30px;width:156px;height:156px;border-radius:50%;background:#12324b66;border:2px solid #ffffff80;pointer-events:auto;touch-action:none}#stick i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:#ffffffd0}
+body.touch #stat{bottom:10px}body.touch #kmh{font-size:38px}body.touch #money{font-size:16px}body.touch #act{bottom:128px}
 
 @media(max-width:560px){#plate{top:12px;left:calc(50% + 4px);max-width:40vw;padding:4px 9px}#plate b{font-size:17px}#menu button{min-width:0;padding:0 11px;font-size:16px}#task{max-width:180px}}
-@media(max-height:460px){#menu{flex-direction:row;gap:6px}#plate{top:62px}#tip{top:126px}#act{bottom:190px}#touch button{width:62px;height:62px}#gas{bottom:76px;height:80px!important}#brk{bottom:70px}#hb{bottom:142px}#act{bottom:166px}#stick{width:118px;height:118px}#task{top:130px}#mini{width:104px}#menu button{padding:0 10px;min-width:0}}
+@media(max-height:460px){#menu{flex-direction:row;gap:6px}#plate{top:62px}#tip{top:126px}#act{bottom:84px}#stick{width:118px;height:118px}#task{top:130px}#mini{width:104px}#menu button{padding:0 10px;min-width:0}}
 </style>
 <div id="hud" hidden>
  <canvas id="mini" width="352" height="352" role="button" aria-label="Open city map"></canvas>
  <div id="plate"><b></b><span></span></div>
  <div id="menu"><button id="bmap">Map</button><button id="btaxi">Taxi</button><button id="btime">Sunset</button><button id="bcam">Camera</button><button id="bsnd">Sound on</button></div>
- <div id="task" hidden></div><div id="tip" hidden></div>
- <div id="stat"><div id="kmh"><span>0</span><small>km/h</small></div><div id="money"></div></div>
- <div id="touch" hidden><div id="stick"><i></i></div><button id="gas">Gas</button><button id="brk">Brake</button><button id="hb">Drift</button><button id="act">Exit</button></div>
+ <div id="task" hidden></div><div id="tip" hidden></div><div id="cash"></div>
+ <div id="stat"><div id="kmh"><span>0</span><small>km/h</small></div><div id="fuel"></div><div id="purse"></div><div id="money"></div></div>
+ <div id="touch" hidden><div id="stick"><i></i></div><button id="act">Exit</button></div>
 </div>
+
+<style>
+#shop{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#0d243680}
+#shop article{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--cream);color:#1d2b36;border-radius:8px;padding:18px;box-shadow:0 10px 34px #0008}
+#shop h2{margin:0;font-size:27px;font-weight:900;line-height:1.08}#shop p{margin:8px 0 10px;font-size:18px}#shop output{font-weight:700;color:#8a2420}
+#shop div{display:grid;gap:7px;margin-top:12px}#shop button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--navy);color:#fff;padding:10px 14px;font-size:18px}#shop button:disabled{background:#c9c0ac;color:#5b5648;cursor:default}#shop button:last-child{background:var(--red)}#shop button b{flex:none}
+</style>
+<section id="shop" hidden aria-label="Shop"><article><h2></h2><p></p><output></output><div></div></article></section>
 
 <style>
 #map{position:fixed;inset:0;background:#12324b;display:flex;flex-direction:column}
@@ -70,6 +81,7 @@ body.touch #stat{bottom:10px}body.touch #kmh{font-size:38px}body.touch #money{fo
 #sheet{position:relative}#sheet canvas{width:100%;height:100%;display:block}
 #sheet button{position:absolute;transform:translate(-50%,-50%);min-height:0;background:none;padding:9px;display:flex;gap:5px;align-items:center;color:#14202a;font-size:15px;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 #sheet button::before{content:"";width:15px;height:15px;border-radius:50%;background:#fff;border:4px solid #7a8791;flex:none}#sheet button.f::before{border-color:var(--red)}
+#sheet button.bakery::before{border-color:#c98a2b}#sheet button.garage::before{border-color:#4a5560}#sheet button.pump::before{border-color:#2f8a5b}
 #sheet button span{position:absolute;left:29px}
 #me{position:absolute;width:0;height:0;border:9px solid transparent;border-bottom:22px solid var(--red);margin:-20px 0 0 -9px;transform-origin:9px 20px;filter:drop-shadow(0 0 2px #fff)}
 #map footer{padding:8px 16px 10px;font-size:14px}
@@ -82,5 +94,8 @@ body.touch #stat{bottom:10px}body.touch #kmh{font-size:38px}body.touch #money{fo
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="world.js"></script>
 <script src="landmarks.js"></script>
+<script src="vehicles.js"></script>
+<script src="traffic.js"></script>
+<script src="extras.js"></script>
 <script src="game.js"></script>
 </body></html>
