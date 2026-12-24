@@ -8,6 +8,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b
 const sstep = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v) };
 const hash = n => { n = Math.sin(n * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n) };
 const lin = h => new T.Color(h).convertSRGBToLinear();
+const VER = (document.currentScript?.src.match(/\?v=\d+/) || [''])[0]; // same version tag for the map files
 const MOBILE = matchMedia('(pointer:coarse)').matches;
 
 // ---------- polygon helpers
@@ -20,7 +21,7 @@ const sdPoly = (p, x, z) => polyD(p, x, z) * (inPoly(p, x, z) ? 1 : -1);
 W.load = async function (onProgress) {
   const files = [['world.json', 46e3], ['roads.json', 432e3], ['buildings.json', 930e3]], total = files.reduce((a, f) => a + f[1], 0); let got = 0;
   const res = await Promise.all(files.map(async ([f]) => {
-    const r = await fetch(f); if (!r.ok) throw Error(f + ' ' + r.status);
+    const r = await fetch(f + VER); if (!r.ok) throw Error(f + ' ' + r.status);
     if (!r.body) return r.json();
     const rd = r.body.getReader(), parts = [];
     for (; ;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onProgress(Math.min(1, got / total)) }
@@ -192,6 +193,8 @@ W.inside = (x, z, y, r = 0) => { const l = bgrid.get(bkey(Math.floor(x / BC), Ma
 
 const DT = [0xf4ecda, 0xd9cdb6, 0x8a4a36, 0x3f5a4c, 0x4a3426, 0x2b3035, 0xc2443a].map(lin), CAFE = /^(Страхињића Бана|Краља Петра|Добрачина|Господар Јевремова|Господар Јованова|Капетан Мишина|Цара Уроша|Скадарска|Скадарлија|Студентски трг|Велики трг|Господска)/;
 // ---------- ordinary buildings
+W.fronts = new Map(); // shopfronts: middle of the wall, direction along it, width, number of shops, first shop
+W.front = (x, z, max = 2.4) => { let best = null, bd = max; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of W.fronts.get((Math.floor(x / 60) + i) * 9999 + Math.floor(z / 60) + j) || []) { const dx = x - q.x, dz = z - q.z, u = dx * q.c + dz * q.s, v = -dx * q.s + dz * q.c; if (v < -.3 || v > bd || Math.abs(u) > q.w / 2) continue; const n = Math.min(q.N - 1, Math.floor((u + q.w / 2) / q.w * q.N)); bd = v; best = { type: 'front', kind: (n + q.k) % 4, x, z, id: q.x + n } } return best };
 W.buildings = function () {
   const G = new T.Group(), B = new Map(), get = (x, z, l) => { const k = ck(x, z) * 8 + l; let b = B.get(k); if (!b) { b = new Buf(); b.l = l; B.set(k, b) } return b };
   const pl = [0xe9d8b4, 0xdcc9a4, 0xd8b98a, 0xe6cfc0, 0xcfc8ba, 0xeee6d6, 0xc9b79a, 0xd9c3b0, 0xbcb8ac, 0xe3c58f].map(lin), pc = [0xd6d1c6, 0xc3c0b8, 0xdad3c2, 0xb7b6b0, 0xcbbfae].map(lin), gc = [0xffffff, 0xe6f0f2, 0xd9e6ea].map(lin), rc = [0xa3502f, 0x8f4a30, 0xb1613c, 0x7a4632, 0x6d6460].map(lin), fr = [0x8d8981, 0x9d978b, 0x7f7c77].map(lin);
@@ -216,7 +219,7 @@ W.buildings = function () {
       if (fl > 2) for (let j = 1; j < fl; j++) for (let i = 0; i < n; i++) { if (hash(id + i * 3.3 + (q2 < .6 ? 0 : j)) > .27) continue; const u = (i + .5) * cw - w / 2, y = top - (fl - j) * fh + .28; if (y < gy + 3.4) continue; bx(u, y, F + .55, 2.1, .16, 1.1, tr); bx(u, y + .16, F + 1.06, 2.1, .85, .06, DT[5]); for (const a2 of [-1, 1]) bx(u + a2 * 1.02, y + .16, F + .55, .06, .85, 1.05, DT[5]); if (hash(i + j * 7 + id) > .5) bx(u - .5, y + .95, F + 1.02, .7, .28, .28, DT[6]) }
       if (t === 0) for (const a2 of [-.28, .3]) if (hash(id * 3 + a2) > .35) bx(w * a2, top + .8, -d * .12, .8, Math.min(w, d) * .2 + 1.2, .6, DT[2])
     }
-    if (t < 2 && H > 13 && (W.zone(x, z) === 'old')) { const g = get(x, z, 4), f = d / 2 + .12, n = Math.max(1, Math.round(w / 5)) / 4, v = g.v, yb = Math.min(W.h(X(-w / 2, f), Z(-w / 2, f)), W.h(X(w / 2, f), Z(w / 2, f))), k = (q * 40 | 0) % 4 / 4; g.p.push(X(-w / 2, f), yb, Z(-w / 2, f), X(w / 2, f), yb, Z(w / 2, f), X(w / 2, f), yb + 4.6, Z(w / 2, f), X(-w / 2, f), yb + 4.6, Z(-w / 2, f)); for (let i = 0; i < 4; i++)g.n.push(-s * 127, 0, c * 127); g.u.push(k, 0, k + n, 0, k + n, 1, k, 1); g.i.push(v, v + 1, v + 2, v, v + 2, v + 3); g.v += 4 }
+    if (t < 2 && H > 13 && (W.zone(x, z) === 'old')) { const g = get(x, z, 4), f = d / 2 + .12, n = Math.max(1, Math.round(w / 5)) / 4, v = g.v, yb = Math.min(W.h(X(-w / 2, f), Z(-w / 2, f)), W.h(X(w / 2, f), Z(w / 2, f))), k = (q * 40 | 0) % 4 / 4; { const N = Math.round(n * 4), key = Math.floor(x / 60) * 9999 + Math.floor(z / 60); let L = W.fronts.get(key); if (!L) W.fronts.set(key, L = []); L.push({ x: X(0, f), z: Z(0, f), c, s, w, N, k: Math.round(k * 4) }) } g.p.push(X(-w / 2, f), yb, Z(-w / 2, f), X(w / 2, f), yb, Z(w / 2, f), X(w / 2, f), yb + 4.6, Z(w / 2, f), X(-w / 2, f), yb + 4.6, Z(-w / 2, f)); for (let i = 0; i < 4; i++)g.n.push(-s * 127, 0, c * 127); g.u.push(k, 0, k + n, 0, k + n, 1, k, 1); g.i.push(v, v + 1, v + 2, v, v + 2, v + 3); g.v += 4 }
   });
   const M = [...W.mat.wall, W.mat.solid, W.mat.shop]; for (const b of B.values()) { const m = b.mesh(b.l === 5 ? W.mat.solid : M[b.l], b.l !== 4, b.l === 5 ? 520 : b.l === 4 ? 450 : MOBILE ? 2200 : 6000); m.castShadow = b.l < 4; m.receiveShadow = true; G.add(m) } delete W.blds; return G
 };
@@ -287,7 +290,7 @@ W.props = function (ci, cj) {
       const r = hash(e.id * 1.7 + s * .31 + sg); W.at(e, s, o); const dor = e.cls < 2 && e.name && W.dorcol(o.x, o.z); if (CAFE.test(e.name) && hash(e.id + s * 1.3 + sg * 5) < .55) { const k = (e.cls ? e.w / 2 + 2.05 : Math.max(1.6, e.w / 2 - .6)) * sg, x = o.x - o.dz * k, z = o.z + o.dx * k; if (own(x, z) && !W.inside(x, z, W.h(x, z), .7) && W.asphalt(x, z) > .9) c.cafes.push({ x, z, a: r * 6, r }) }
       if (dor && e.cls === 1 && r > .42) { const k = (e.w / 2 + 1.9) * sg, x = o.x - o.dz * k, z = o.z + o.dx * k; if (own(x, z) && W.asphalt(x, z) > .4 && !W.inside(x, z, W.h(x, z), .5)) { if (n % 4 === (sg > 0 ? 0 : 2)) c.lamps.push({ x, z, a: Math.atan2(o.dz * sg, -o.dx * sg) + Math.PI / 2 }); else if (r > .88) c.trees.push({ x, z, s: .5 + r * .3, r }) } }
       if (e.cls === 1) {
-        if (r > .12 || !e.name) continue; const k = (e.w / 2 + 1.1) * sg, x = o.x - o.dz * k, z = o.z + o.dx * k; if (!own(x, z)) continue; const nr = W.near(x, z, e, 3); if (nr) continue; if (W.inside(x, z, W.h(x, z), 1)) continue; c.cars.push({ x, z, a: Math.atan2(-o.dx * -sg, -o.dz * -sg), c: hash(r * 99) })
+        if (r > .12 || !e.name) continue; const k = (e.w / 2 + 1.1) * sg, x = o.x - o.dz * k, z = o.z + o.dx * k; if (!own(x, z)) continue; const nr = W.near(x, z, e, 3); if (nr) continue; if (W.inside(x, z, W.h(x, z), 1)) continue; if (W.lm.some(l => l.id === 'sremca9' && Math.hypot(l.x - x, l.z - z) < 15)) continue; c.cars.push({ x, z, a: Math.atan2(-o.dx * -sg, -o.dz * -sg), c: hash(r * 99) })
       } else { const k = (e.w / 2 + (e.cls ? 1.7 : .6)) * sg, x = o.x - o.dz * k, z = o.z + o.dx * k; if (!own(x, z)) continue; if (e.cls === 0 && W.isPark(x, z) && r > .5) continue; const nr = W.near(x, z, e, 1.2); if (nr || W.shore(x, z) < 6 || W.inside(x, z, W.h(x, z), 1.2)) continue; const br = W.onBridge(x, z); if (br) continue; const fa = Math.atan2(o.dz * sg, -o.dx * sg) + Math.PI / 2; if ((n + (sg > 0)) % 3 === 0) { c.lamps.push({ x, z, a: fa }); if (r < .55) c.bins.push({ x: x + o.dx * 1.1, z: z + o.dz * 1.1, a: fa }); if (r > .3 && r < .8) c.benches.push({ x: x + o.dx * 4, z: z + o.dz * 4, a: fa }) } else if (e.cls === 2 && e.w > 8.4 && sg > 0 && r > .9 && e.len > 60) c.stops.push({ x: x - o.dz * .7, z: z + o.dx * .7, a: fa }); else if (e.cls && r < .24) c.trees.push({ x, z, s: .75 + r * .5, r }) }
     }
   }
