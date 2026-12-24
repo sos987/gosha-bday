@@ -6,7 +6,8 @@ const VK = { // half width, half length, mass, wheel positions, wheel radius, en
   sedan: { hw: .94, hl: 2.3, m: 1350, wb: [1.4, -1.36], tr: .8, r: .33, acc: 12, top: 54, turn: .95 },
   van: { hw: 1.02, hl: 2.5, m: 1900, wb: [1.55, -1.5], tr: .86, r: .35, acc: 9, top: 42, turn: .85 },
   bus: { hw: 1.27, hl: 5.75, m: 9500, wb: [3.5, -3.1], tr: 1.08, r: .48, acc: 6, top: 28, turn: .55 },
-  tram: { hw: 1.2, hl: 3.86, m: 30000, wb: [2.1, -2.1], tr: .8, r: .34, acc: 5, top: 20, turn: .4 }
+  tram: { hw: 1.2, hl: 3.86, m: 30000, wb: [2.1, -2.1], tr: .8, r: .34, acc: 5, top: 20, turn: .4 },
+  pufna: { hw: .96, hl: 2, m: 1050, wb: [1.28, -1.24], tr: .855, r: .33, acc: 10.5, top: 46, turn: 1 }
 };
 const KINDS = Object.keys(VK);
 function paintMat() {
@@ -20,7 +21,28 @@ function wheelInto(m, x, y, z, r, w) {
 }
 function wheelGeo(kind) { const v = VK[kind], m = new Model(); wheelInto(m, 0, 0, 0, v.r, kind === 'bus' ? .32 : .21); return m.mesh().geometry }
 function paintAttr(g) { const c = g.attributes.color, p = new Float32Array(c.count), k = lin(PAINT); for (let i = 0; i < c.count; i++) if (Math.abs(c.getX(i) - k.r) + Math.abs(c.getY(i) - k.g) + Math.abs(c.getZ(i) - k.b) < .002) { p[i] = 1; c.setXYZ(i, 1, 1, 1) } g.setAttribute('paint', new T.BufferAttribute(p, 1)); return g }
+// Pufna: an invented one-box family car, lofted from cross-sections so that it is round everywhere
+function pufnaGeo(wheels) {
+  const v = VK.pufna, m = new Model(), GL = 0x18242d, TR = 0x202326, CR = 0xf3ead2, CH = 0xc4cace;
+  const P = [[-1.98, .74, .6], [-1.93, .86, .74], [-1.8, .97, .84], [-1.55, 1.08, .9], [-1.25, 1.2, .93], [-.9, 1.42, .94], [-.55, 1.61, .94], [-.1, 1.73, .94], [.45, 1.77, .94], [1, 1.75, .93], [1.45, 1.67, .91], [1.72, 1.54, .87], [1.89, 1.3, .8], [1.96, 1.02, .72]];
+  const at = z => { let i = 0; while (i < P.length - 2 && z > P[i + 1][0]) i++; const t = clamp((z - P[i][0]) / (P[i + 1][0] - P[i][0]), 0, 1), a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; return [1, 2].map(k => { const m0 = (c[k] - a[k]) / (c[0] - a[0] || 1) * (c[0] - b[0]), m1 = (d[k] - b[k]) / (d[0] - b[0] || 1) * (c[0] - b[0]); return (2 * t ** 3 - 3 * t * t + 1) * b[k] + (t ** 3 - 2 * t * t + t) * m0 + (3 * t * t - 2 * t ** 3) * c[k] + (t ** 3 - t * t) * m1 }) };
+  const half = z => { const [Y, w] = at(z), b = Math.min(1.02, Y - .1), H = Y - b; return [[w * .8, .23], [w * .96, .34], [w, .5], [w * 1.005, .68], [w * .995, .72], [w * .97, b], [w * .945, b + H * .12], [w * .88, b + H * .62], [w * .8, b + H * .8], [w * .62, b + H * .93], [w * .33, b + H * .985], [0, Y]] };
+  const Z = [-1.98, -1.93, -1.87, -1.8, -1.68, -1.55, -1.4, -1.25, -1.2, -1.02, -.84, -.68, -.6, -.54, -.4, -.1, .2, .26, .34, .6, .8, .88, 1, 1.15, 1.3, 1.45, 1.58, 1.64, 1.72, 1.82, 1.89, 1.96], R = Z.map(z => { const h = half(z); return [...h.map(([x, y]) => [x, y, z]), ...h.slice(0, -1).reverse().map(([x, y]) => [-x, y, z])] }), N = R[0].length, idx = [], tint = [], g = new T.BufferGeometry();
+  const colour = (j, z) => { const k = j < 11 ? j : 21 - j; if (k < 1) return TR; if (k < 3 || k === 4) return PAINT; if (k === 3) return CR; if (k === 5) return PAINT; if (z > -1.21 && z < -.6) return k >= 7 || z < -1.02 ? (k >= 6 ? GL : PAINT) : k === 6 && z > -.9 ? PAINT : GL; if (z > 1.64 && z < 1.89) return k >= 7 ? GL : PAINT; if (z < -1.2) return PAINT; if (k === 6) return z > -.54 && z < .2 || z > .34 && z < .8 ? GL : PAINT; return k > 7 ? CR : PAINT };
+  R.forEach((q, i) => { if (!i) return; for (let j = 0; j < N - 1; j++) { const a = (i - 1) * N + j, b = i * N + j; idx.push(a, b, b + 1, a, b + 1, a + 1); tint.push(colour(j, (Z[i] + Z[i - 1]) / 2)) } }); g.setAttribute('position', new T.Float32BufferAttribute(R.flat(2), 3)); g.setIndex(idx); g.computeVertexNormals();
+  { const p = g.attributes.position, n = g.attributes.normal, by = new Map(); if (n.getY(11 + 14 * N) < 0) for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)), i || (g.flip = 1); tint.forEach((c, q) => { if (!by.has(c)) by.set(c, []); const t = idx.slice(q * 6, q * 6 + 6); by.get(c).push(...(g.flip ? t.reverse() : t)) }); for (const [c, L] of by) { const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(L.flatMap(i => [p.getX(i), p.getY(i), p.getZ(i)]), 3)); o.setAttribute('normal', new T.Float32BufferAttribute(L.flatMap(i => [n.getX(i), n.getY(i), n.getZ(i)]), 3)); o.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(L.length * 2), 2)); m.add(o, c) } }
+  for (const [q, s] of [[R[0], -1], [R[R.length - 1], 1]]) { const c = [0, .55, q[0][2]], o = []; for (let j = 0; j < N; j++) { const a = q[j], b = q[(j + 1) % N]; o.push(...(s > 0 ? [c, a, b] : [c, b, a]).flat()) } const e = new T.BufferGeometry(); e.setAttribute('position', new T.Float32BufferAttribute(o, 3)); e.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(o.length / 3 * 2), 2)); e.computeVertexNormals(); m.add(e, PAINT) }
+  const disc = (x, y, z, r, d, c, ax = 'z', n = 20) => { const o = new T.CylinderGeometry(r, r, d, n); ax === 'z' ? o.rotateX(Math.PI / 2) : o.rotateZ(Math.PI / 2); m.add(o, c, m.at(x, y, z)) };
+  for (const s of [-1, 1]) { for (const z of v.wb) disc(s * .915, v.r + .01, -z, v.r + .075, .07, 0x0e0f10, 'x', 24); disc(s * .855, 1.29, 1.18, .19, .06, CH, 'x'); disc(s * .862, 1.29, 1.18, .155, .06, GL, 'x') // porthole
+    m.box(s * 1.03, 1.12, -.72, .16, .15, .1, CR); m.box(s * 1.03, 1.135, -.665, .13, .12, .01, 0x9fb4be); m.beam(s * .9, 1.1, -.72, s * 1.03, 1.15, -.72, .02, TR); for (const z of [.12, .72]) m.box(s * .945, .83, z, .03, .035, .16, CH); for (const z of [-.6, .27, .84]) m.box(s * .938, .36, z, .02, .62, .016, TR); disc(s * .5, .72, -1.9, .175, .16, CH); m.ball(s * .5, .88, -1.93, .17, PAINT, 1.12, .34, .7); disc(s * .62, .8, 1.93, .13, .1, CH); m.box(s * .45, .27, -2, .1, .2, .08, TR) }
+  for (let i = -6; i <= 6; i++) { const u = i / 6; m.box(u * .33, .5 + u * u * .1, -1.985, .058, .1 - Math.abs(u) * .04, .03, TR) } m.add(new T.CapsuleGeometry(.075, 1.5, 4, 10).rotateZ(Math.PI / 2), CR, m.at(0, .35, -1.97)); m.add(new T.CapsuleGeometry(.075, 1.5, 4, 10).rotateZ(Math.PI / 2), CR, m.at(0, .35, 1.96)); m.box(0, .3, -2.06, .52, .115, .02, 0xf6f6f2); m.box(-.24, .3, -2.073, .045, .115, .005, 0x1f4fa0); m.box(0, .3, 2.05, .52, .115, .02, 0xf6f6f2); m.box(-.24, .3, 2.063, .045, .115, .005, 0x1f4fa0);
+  disc(0, .78, 2.0, .27, .13, 0x1b1b1d); disc(0, .78, 2.03, .2, .13, PAINT); disc(0, .78, 2.05, .06, .13, CH); // spare wheel
+  for (const z of [.45, 1.25]) { m.box(0, 1.8, z, 1.2, .03, .05, CH); for (const s of [-1, 1]) m.box(s * .56, 1.62, z, .03, .2, .04, CH) } m.box(-.2, 1.83, .85, .62, .2, .62, 0x8a5a34); for (const z of [.68, 1.02]) m.box(-.2, 1.825, z, .635, .215, .05, 0x4a2f1c); m.box(.33, 1.83, .88, .36, .15, .5, 0x2f6f7a); m.beam(-.5, 2.07, .5, .5, 2.07, 1.2, .045, 0xd4322c, 8); m.beam(.5, 2.07, 1.2, .6, 2.07, 1.27, .018, 0xf4ead0, 6); // luggage and a beach umbrella
+  for (const s of [-1, 1]) m.beam(s * .1, 1.245, -1.24, s * .1 + .42, 1.36, -1.03, .012, TR, 4); m.box(0, .24, 0, 1.5, .2, 3.4, 0x161718); for (const z of v.wb) m.box(0, .16, -z, 1.62, .5, v.r * 2, 0x0e0f10); if (wheels) for (const x of [-1, 1]) for (const z of v.wb) wheelInto(m, x * v.tr, v.r, -z, v.r, .21);
+  return paintAttr(m.mesh(W.mat.solid).geometry)
+}
 function carGeo(kind, wheels = true) {
+  if (kind === 'pufna') return pufnaGeo(wheels);
   const v = VK[kind], m = new Model(), tram = kind === 'tram', bus = kind === 'bus' || tram, W2 = v.hw - .07;
   // quad on a tapered cabin face: corners bl, br, tr, tl; u,v window inside it; pushed out slightly
   const V3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -50,6 +72,7 @@ function carGeo(kind, wheels = true) {
   const g = m.mesh(W.mat.solid).geometry; return paintAttr(g)
 }
 function lampsGeo(kind, part) { // part: 'head', 'tail' or both
+  if (kind === 'pufna') { const m = new Model(), d = (x, y, z, q, c) => { const o = new T.CylinderGeometry(q, q, .05, 20); o.rotateX(Math.PI / 2); m.add(o, c, m.at(x, y, z)) }; for (const s of [-1, 1]) { if (part !== 'tail') { d(s * .5, .72, -1.97, .145, 0xfff6dc); d(s * .73, .6, -1.9, .05, 0xf5a623) } if (part !== 'head') { d(s * .62, .8, 1.97, .1, 0xd81f1a); d(s * .62, .62, 1.96, .05, 0xf5a623) } } return m.mesh().geometry }
   const v = VK[kind], m = new Model(), y = VK[kind].hw > 1.1 ? .72 : kind === 'van' ? .64 : .57, x = v.hw * (VK[kind].hw > 1.1 ? .78 : .72); for (const s of [-1, 1]) { if (part !== 'tail') m.box(s * x, y, -v.hl - .045, v.hw * .3, .14, .07, 0xfff6dc); if (part !== 'head') { m.box(s * v.hw * .82, y + .08, v.hl + .015, v.hw * .22, .2, .07, 0xd81f1a); m.box(s * v.hw * .82, y + .02, v.hl + .02, v.hw * .22, .05, .07, 0xf5a623) } } return m.mesh().geometry
 }
 
