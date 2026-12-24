@@ -46,7 +46,10 @@ const D = new T.Object3D(), put = (m, i, x, y, z, ry = 0, s = 1, sy = s, rx = 0,
 const CARC = [0xd4322c, 0xf1efe8, 0x8c9499, 0x2b4a6b, 0x26292c, 0x3f6b57, 0xc9a24a, 0xb9c3c8].map(lin);
 const PPL = [0x2b4a6b, 0xb3322c, 0x3f6b57, 0xc98a2b, 0x5b4a6b, 0x33373a, 0xd8d0c0, 0x7a8791].map(lin);
 
+// every file of the game must be present and from the same version; say which one is not
+const stale = () => { const L = []; if (typeof W === 'undefined' || !W.roads) L.push('world.js'); if (typeof W === 'undefined' || !W.graffiti) L.push('graffiti.js'); if (typeof W === 'undefined' || !W.buildLandmarks) L.push('landmarks.js'); if (typeof VK === 'undefined' || !VK.fam) L.push('vehicles.js'); if (typeof FAM === 'undefined' || !FAM.eye) L.push('family.js'); if (typeof W === 'undefined' || !W.buildTrams) L.push('traffic.js'); if (typeof Extras === 'undefined') L.push('extras.js'); return L };
 async function init() {
+  const bad = stale(); if (bad.length) { $('#go').textContent = 'Missing or old file: ' + bad.join(', '); return }
   const hot = window.claude?.hot, bar = $('#bar i'), go = $('#go'); setTime(1);
   $('#keys').textContent = touch ? 'Push the stick up to drive, down to brake, sideways to steer. Drag the view to look around.' : 'WASD or arrows to move, Space to drift or jump, Shift to run, E to get in, get out, shop or talk, M map, T taxi, N time, C camera, F horn';
   const step = async (t, p) => { go.textContent = t; bar.style.width = p * 100 + '%'; await new Promise(r => setTimeout(r, 16)) };
@@ -154,7 +157,7 @@ function driveStep(dt, gas, brk, st, hb) {
   const [ax, az] = fwd(c.h), hl = V.hl * .62, hw = V.hw * .8, Y = c.y + .1, pf = surf(c.x + ax * hl, c.z + az * hl, Y), pb = surf(c.x - ax * hl, c.z - az * hl, Y), pl = surf(c.x + az * hw, c.z - ax * hw, Y), pr2 = surf(c.x - az * hw, c.z + ax * hw, Y); if (!air) { const lim = (v, m) => clamp(v, -m, m); c.pitch += (lim(Math.atan2(pf - pb, 2 * hl), .4) + (gas - brk) * .014 - c.pitch) * Math.min(1, dt * 9); c.roll += (lim(Math.atan2(pr2 - pl, 2 * hw), .3) - c.w * vf * .0028 - c.roll) * Math.min(1, dt * 7) }
   if (W.shore(c.x, c.z) < -1 && c.y < .6) { splash(); putCar(nearestRoad(c.x, c.z)); snapCam(); tip('That was the river. Here is a dry one.') }
   { const was = S.fuel; S.fuel = Math.max(0, S.fuel - Math.hypot(c.vx, c.vz) * dt / 1000 * { fam: .5, pufna: .5, hatch: .5, sedan: .6, van: .8, bus: 1.6 }[c.k] - gas * dt * .0008); if (was > 2 && S.fuel <= 2) tip('Fuel is low. Pumps are the green dots on the map.', 5); if (was > 0 && !S.fuel) tip('Out of fuel. The car will just about crawl to a pump.', 6) }
-  if (c.k === 'fam') eyes(c, dt); if (wheels.fam.driver) wheels.fam.driver.visible = mode === 'car'; const G = wheels[c.k]; c.spin = (c.spin || 0) - vf * dt / V.r; for (const w of G.wh) w.rotation.set(c.spin, w.front ? -c.steer * .5 : 0, 0); G.tail.material.color.setScalar(brk && vf > .5 || hb ? 2.2 : .8);
+  if (c.k === 'fam') eyes(c, dt); if (wheels.fam?.driver) wheels.fam.driver.visible = mode === 'car'; const G = wheels[c.k]; c.spin = (c.spin || 0) - vf * dt / V.r; for (const w of G.wh) w.rotation.set(c.spin, w.front ? -c.steer * .5 : 0, 0); G.tail.material.color.setScalar(brk && vf > .5 || hb ? 2.2 : .8);
   return [fx, fz][0] * c.vx + fz * c.vz
 }
 function rails(p, r, isCar) { const b = W.onBridge(p.x, p.z); if (!b || b.y > p.y + 2.5 || b.y - W.h(p.x, p.z) < 1.6 || Math.abs(b.y - p.y) > 3) return; const m = b.b.w / 2 - r, o = Math.abs(b.k) - m; if (o > 0) { const s = Math.sign(b.k); p.x -= b.nx * s * o; p.z -= b.nz * s * o; if (isCar) { const vn = (p.vx * b.nx + p.vz * b.nz) * s; if (vn > 0) { p.vx -= b.nx * s * vn * 1.2; p.vz -= b.nz * s * vn * 1.2 } } } }
@@ -258,7 +261,7 @@ function sim(dt) {
   const tx = Math.sign(inp.x) * (Math.max(0, Math.abs(inp.x) - .16) / .84) ** 1.7, up = clamp((-inp.y - .15) / .55, 0, 1), dn = clamp((inp.y - .25) / .5, 0, 1), sl = Math.hypot(inp.x, inp.y); // stick: dead zone, then a gentle curve
   if (mode === 'car') vf = driveStep(dt, Math.max(U, up), Math.max(Dn, dn), clamp(R - L + tx, -1, 1), keys.Space); else { vf = 0; walkStep(dt, sx, clamp(Dn - U + inp.y, -1, 1), keys.ShiftLeft || keys.ShiftRight || sl > .93, keys.Space) } X?.step(dt, tNow); engine(vf, mode === 'car' ? Math.max(U, up) : 0); traff(dt); taxiStep(dt)
 }
-function loop(ms) { if (running) requestAnimationFrame(loop); const raw = Math.min(.25, (ms - last) / 1000 || .016); last = ms; if (document.hidden) return; frame(Math.min(raw, .05), raw) }
+function loop(ms) { if (running) requestAnimationFrame(loop); const raw = Math.min(.25, (ms - last) / 1000 || .016); last = ms; if (document.hidden) return; try { frame(Math.min(raw, .05), raw) } catch (e) { if (!loop.bad) { loop.bad = 1; console.error(e); tip('Game error: ' + String(e.message).slice(0, 90) + '. Reload the page.', 30) } } }
 function frame(dt, raw = dt) {
   if (mapOpen || X?.isOpen()) { engine(0, 0); if (X?.isOpen()) renderer.render(scene, cam); return } tNow += dt; W.waterTex.offset.set(tNow * .004, tNow * .0065); if (started) sim(dt); else traff(dt);
   playerCar.position.set(car.x, car.y, car.z); playerCar.rotation.set(car.pitch, car.h, car.roll); avatar.position.set(man.x, man.y, man.z); avatar.rotation.y = man.h; const sw = Math.sin(man.ph) * Math.min(1, man.sp / 4) * .75, air = man.vy !== 0; limbs[0].rotation.x = air ? .5 : sw; limbs[1].rotation.x = air ? -.3 : -sw; limbs[2].rotation.x = -sw * .9; limbs[3].rotation.x = sw * .9;
