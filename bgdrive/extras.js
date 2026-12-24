@@ -42,8 +42,8 @@ function Extras(g) {
   }
   // ---------- panel
   const rsd = n => n.toLocaleString('en') + ' RSD', pick = a => a[Math.random() * a.length | 0];
-  function panel(title, text, items) {
-    open = true; g.release(); const d = el('#shop'); d.hidden = false; el('#shop h2').textContent = title; el('#shop p').textContent = text; el('#shop output').textContent = 'You have ' + rsd(g.money()); const L = el('#shop div'); L.textContent = ''; for (const [label, cost, fn, off] of [...items, ['Bye', null, close]]) { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = label; b.append(s); if (cost) { const c = document.createElement('b'); c.textContent = rsd(cost); b.append(c); if (g.money() < cost) b.disabled = true } if (off) b.disabled = true; b.onclick = () => { if (cost) { g.add(-cost); g.tone(620, 0, .1, .07); g.tone(930, .07, .2, .07) } fn() }; L.append(b) } L.querySelector('button:not(:disabled)')?.focus()
+  function panel(title, text, items, bye) {
+    open = true; g.release(); const d = el('#shop'); d.hidden = false; el('#shop h2').textContent = title; el('#shop p').textContent = text; el('#shop output').textContent = 'You have ' + rsd(g.money()); const L = el('#shop div'); L.textContent = ''; for (const [label, cost, fn, off] of [...items, [bye?.label || 'Bye', null, bye?.fn || close]]) { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = label; b.append(s); if (cost) { const c = document.createElement('b'); c.textContent = rsd(cost); b.append(c); if (g.money() < cost) b.disabled = true } if (off) b.disabled = true; b.onclick = () => { if (cost) { g.add(-cost); g.tone(620, 0, .1, .07); g.tone(930, .07, .2, .07) } fn() }; L.append(b) } L.querySelector('button:not(:disabled)')?.focus()
   }
   function close() { open = false; el('#shop').hidden = true; cool = 5; last = near; near = null }
   // ladies out of sight move to a pavement near the player, so there is usually one around the corner
@@ -73,7 +73,7 @@ function Extras(g) {
   }
   el('#shop').addEventListener('keydown', e => { if (e.code === 'Escape') { close(); e.stopPropagation() } });
   return {
-    spots, cash, isOpen: () => open, close, near: () => near, talk() { if (near) { talk(near); return true } return false }, horn() { SC.slice(0, 5).forEach((f, i) => g.tone([440, 554, 659, 554, 880][i], i * .1, .14, .09, 'sawtooth')) },
+    panel, spots, cash, isOpen: () => open, close, near: () => near, talk() { if (near) { talk(near); return true } return false }, horn() { SC.slice(0, 5).forEach((f, i) => g.tone([440, 554, 659, 554, 880][i], i * .1, .14, .09, 'sawtooth')) },
     step(dt, t) {
       const p = g.pos(), nt = 0; roam(dt); for (const k in S.fx) if (S.fx[k] > 0) S.fx[k] = Math.max(0, S.fx[k] - dt); cool -= dt; near = null; let bd = g.mode() === 'car' ? 8.5 : 3.6, stop = g.mode() === 'walk' || g.speed() < 2; for (const s of spots) { const vis = true, d = Math.hypot(s.x - p.x, s.z - p.z); s.g.visible = vis && d < 420; if (s.arm && d < 60) { s.arm.rotation.z = Math.sin(t * 2.6) * .16; s.g.rotation.y = d < 25 ? Math.atan2(-(p.x - s.x), -(p.z - s.z)) : s.a } if (vis && stop && d < bd && !(cool > 0 && s === last)) { bd = d; near = s } }
       const hired = S.fx.band > 0; band[1].visible = hired; if (hired) { const u = g.fwd(p.h), b = band[1]; const tx = p.x - u[0] * 4.6, tz = p.z - u[1] * 4.6; b.position.set(tx, W.ground(tx, tz, p.y + .5) + .15 + Math.abs(Math.sin(t * 9)) * .1, tz); b.rotation.y = p.h } const d0 = Math.hypot(band[0].position.x - p.x, band[0].position.z - p.z); band[0].children.forEach((c, i) => c.position.y = Math.abs(Math.sin(t * 6.5 + i)) * .07); if (hired) music(dt, .9); else if (d0 < 65) music(dt, 1 - d0 / 65); money(dt, t)
