@@ -19,7 +19,7 @@ const sdPoly = (p, x, z) => polyD(p, x, z) * (inPoly(p, x, z) ? 1 : -1);
 
 // ---------- loading
 W.load = async function (onProgress) {
-  const files = [['world.json', 66e3], ['roads.json', 672e3], ['buildings.json', 1657e3]], total = files.reduce((a, f) => a + f[1], 0); let got = 0;
+  const files = [['world.json', 180e3], ['roads.json', 1690e3], ['buildings.json', 4300e3], ['heights.json', 334e3]], total = files.reduce((a, f) => a + f[1], 0); let got = 0;
   const res = await Promise.all(files.map(async ([f]) => {
     const r = await fetch(f + VER); if (!r.ok) throw Error(f + ' ' + r.status);
     if (!r.body) return r.json();
@@ -27,23 +27,22 @@ W.load = async function (onProgress) {
     for (; ;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onProgress(Math.min(1, got / total)) }
     return JSON.parse(await new Blob(parts).text());
   }));
-  Object.assign(W, Object.fromEntries(res[0])); W.rawRoads = res[1]; W.blds = res[2];
+  Object.assign(W, Object.fromEntries(res[0])); W.rawRoads = res[1]; W.blds = res[2]; W.hm = res[3];
 };
 
-// ---------- terrain: heights above the river, from approximate spot heights
-const SPOTS = [[20.4560, 44.7750, 74], [20.4500, 44.7770, 60], [20.4400, 44.7720, 26], [20.4300, 44.7650, 52], [20.4520, 44.7660, 72], [20.4640, 44.7760, 66], [20.4680, 44.7650, 84], [20.4600, 44.7620, 84], [20.4735, 44.7700, 54], [20.4720, 44.7770, 48], [20.4775, 44.7730, 66], [20.4700, 44.7880, 36], [20.4800, 44.7790, 66], [20.4840, 44.7730, 74], [20.4900, 44.7750, 74], [20.4950, 44.7850, 82], [20.4940, 44.7640, 96], [20.4830, 44.7640, 80], [20.4760, 44.7630, 66], [20.4508, 44.8150, 7], [20.4506, 44.8165, 7], [20.4512, 44.8140, 8], [20.4588, 44.8141, 34], [20.4612, 44.8128, 46], [20.4600, 44.8130, 46], [20.4663, 44.8025, 44], [20.4688, 44.7981, 62], [20.4570, 44.8180, 46], [20.4520, 44.8225, 46], [20.4490, 44.8232, 45], [20.4525, 44.8175, 32], [20.4550, 44.8150, 26], [20.4575, 44.8140, 32], [20.4640, 44.8115, 45], [20.4700, 44.8095, 50], [20.4790, 44.8050, 58], [20.4880, 44.8010, 75], [20.4880, 44.8110, 48], [20.4800, 44.8130, 38], [20.4650, 44.8175, 30], [20.4700, 44.8200, 16], [20.4800, 44.8200, 9], [20.4600, 44.8225, 24], [20.4580, 44.8265, 10], [20.4640, 44.8245, 12], [20.4630, 44.8280, 7], [20.4700, 44.8250, 7], [20.4560, 44.8085, 9], [20.4540, 44.8120, 9], [20.4500, 44.8060, 6], [20.4500, 44.8020, 7], [20.4480, 44.7985, 10], [20.4540, 44.8030, 14], [20.4580, 44.8060, 26], [20.4600, 44.8090, 36], [20.4640, 44.8060, 42], [20.4580, 44.7990, 36], [20.4630, 44.7960, 44], [20.4680, 44.7910, 34], [20.4600, 44.7920, 40], [20.4520, 44.7950, 22], [20.4460, 44.7940, 46], [20.4400, 44.7920, 50], [20.4350, 44.7900, 42], [20.4300, 44.7900, 14], [20.4330, 44.7850, 16], [20.4430, 44.7965, 9], [20.4370, 44.7965, 7], [20.4300, 44.7945, 7], [20.4240, 44.7910, 7], [20.4180, 44.7870, 9], [20.4130, 44.7840, 10], [20.4230, 44.7860, 22], [20.4200, 44.7810, 40], [20.4000, 44.7830, 8], [20.4500, 44.7870, 62], [20.4560, 44.7830, 66], [20.4590, 44.7890, 52], [20.4660, 44.7870, 48], [20.4650, 44.7830, 46], [20.4760, 44.7930, 60], [20.4850, 44.7920, 78], [20.4800, 44.7850, 62], [20.4900, 44.7820, 80], [20.4200, 44.8200, 6], [20.4000, 44.8200, 6], [20.4000, 44.8060, 5], [20.4200, 44.8060, 5], [20.4350, 44.8100, 6], [20.4400, 44.8160, 6], [20.4428, 44.8194, 5], [20.4448, 44.8175, 5], [20.4445, 44.8210, 5], [20.4448, 44.8140, 5], [20.4350, 44.8060, 5], [20.3880, 44.8150, 7], [20.3880, 44.8280, 8], [20.4000, 44.8330, 9], [20.4150, 44.8350, 6], [20.4180, 44.8290, 6], [20.4120, 44.8420, 9], [20.4150, 44.8450, 6], [20.4098, 44.8487, 30], [20.4060, 44.8480, 26], [20.4030, 44.8440, 18], [20.3950, 44.8430, 24], [20.3900, 44.8500, 28], [20.4130, 44.8490, 7], [20.4350, 44.8340, 3], [20.4000, 44.7900, 5], [20.4150, 44.7930, 5], [20.4700, 44.8500, 4]].map(([a, b, h]) => [...P(a, b), h]);
-// the districts added east, north and west of the first map
-for (const [a, b, h] of [[20.5125, 44.7845, 88], [20.505, 44.781, 78], [20.512, 44.79, 100], [20.505, 44.795, 104], [20.52, 44.79, 116], [20.515, 44.777, 66], [20.505, 44.7765, 62], [20.5, 44.778, 70], [20.52, 44.7725, 66], [20.525, 44.768, 70], [20.529, 44.762, 84], [20.534, 44.756, 98], [20.539, 44.7555, 96], [20.54, 44.748, 108], [20.5, 44.77, 78], [20.51, 44.762, 118], [20.516, 44.752, 132], [20.525, 44.78, 96], [20.54, 44.775, 122], [20.5, 44.805, 108], [20.506, 44.814, 92], [20.514, 44.82, 34], [20.497, 44.8215, 12], [20.505, 44.8245, 8], [20.52, 44.81, 104], [20.54, 44.8, 120], [20.385, 44.856, 26], [20.377, 44.8595, 20], [20.368, 44.866, 18], [20.366, 44.852, 27], [20.392, 44.8545, 18], [20.4, 44.852, 16], [20.372, 44.84, 26], [20.372, 44.825, 14], [20.37, 44.81, 9], [20.37, 44.797, 7], [20.36, 44.82, 14], [20.36, 44.84, 24], [20.37, 44.88, 3], [20.39, 44.875, 3], [20.41, 44.87, 3], [20.43, 44.86, 3], [20.47, 44.85, 3], [20.5, 44.84, 3], [20.52, 44.845, 3], [20.54, 44.85, 3], [20.4, 44.8855, 3], [20.45, 44.88, 3], [20.5, 44.875, 3]]) SPOTS.push([...P(a, b), h]);
+// ---------- terrain: measured ground heights (open European elevation model), metres above the river
 const LOW = [[20.4440, 44.8300], [20.4550, 44.8300], [20.4553, 44.8266], [20.4530, 44.8260], [20.4490, 44.8252], [20.4470, 44.8238], [20.4467, 44.8222], [20.4484, 44.8203], [20.4497, 44.8186], [20.4503, 44.8165], [20.4506, 44.8140], [20.4480, 44.8130]].flatMap(a => P(...a));
 const GS = 25;
 W.terrain = function () {
   const [bx0, bz0, bx1, bz1] = W.bounds, M = 600, x0 = bx0 - M, z0 = bz0 - M, nx = Math.ceil((bx1 - bx0 + 2 * M) / GS) + 1, nz = Math.ceil((bz1 - bz0 + 2 * M) / GS) + 1;
   // coarse fields (50 m): shore distance and base height
+  const Q = W.hm, HD = new Float32Array(Q.nx * Q.nz); { let v = 0; for (let k = 0; k < HD.length; k++) { let c = Q.d.charCodeAt(k); if (c === 126) c = 92; v += c - 80; HD[k] = v * Q.step } } delete W.hm;
+  const ht = (x, z) => { const u = clamp((x - Q.x0) / Q.cell, 0, Q.nx - 1.01), v = clamp((z - Q.z0) / Q.cell, 0, Q.nz - 1.01), i = u | 0, j = v | 0, p = u - i, q = v - j, k = j * Q.nx + i; return lerp(lerp(HD[k], HD[k + 1], p), lerp(HD[k + Q.nx], HD[k + Q.nx + 1], p), q) };
   const C = 50, cx = Math.ceil(nx * GS / C) + 2, cz = Math.ceil(nz * GS / C) + 2, sd = new Float32Array(cx * cz), bh = new Float32Array(cx * cz);
-  const shoreAt = (x, z) => { let s = -1e9; for (const l of W.land) s = Math.max(s, sdPoly(l, x, z)); return s }, QN = 5, qx = Math.ceil(cx / QN) + 2, qz = Math.ceil(cz / QN) + 2, far = new Float32Array(qx * qz); for (let j = 0; j < qz; j++) for (let i = 0; i < qx; i++) far[j * qx + i] = shoreAt(x0 + i * QN * C, z0 + j * QN * C);
+  const LB = W.land.map(l => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < l.length; i += 2) { a = Math.min(a, l[i]); c = Math.max(c, l[i]); b = Math.min(b, l[i + 1]); d = Math.max(d, l[i + 1]) } return [a, b, c, d] }), shoreAt = (x, z) => { let s = -1e9; W.land.forEach((l, i) => { const q = LB[i], o = Math.max(q[0] - x, x - q[2], q[1] - z, z - q[3]); if (o > 500 || -o < s) return; s = Math.max(s, sdPoly(l, x, z)) }); return s < -1e8 ? -500 : s }, QN = 5, qx = Math.ceil(cx / QN) + 2, qz = Math.ceil(cz / QN) + 2, far = new Float32Array(qx * qz); for (let j = 0; j < qz; j++) for (let i = 0; i < qx; i++) far[j * qx + i] = shoreAt(x0 + i * QN * C, z0 + j * QN * C);
   for (let j = 0; j < cz; j++) for (let i = 0; i < cx; i++) {
     const x = x0 + i * C, z = z0 + j * C, fk = (j / QN | 0) * qx + (i / QN | 0), fu = i % QN / QN, fv = j % QN / QN, fe = lerp(lerp(far[fk], far[fk + 1], fu), lerp(far[fk + qx], far[fk + qx + 1], fu), fv); sd[j * cx + i] = Math.abs(fe) > 420 ? fe : shoreAt(x, z); // exact near the water, interpolated far from it
-    let a = 0, b = 0; for (const q of SPOTS) { const d2 = (x - q[0]) ** 2 + (z - q[1]) ** 2, w = 1 / (d2 + 9000) ** 1.6; a += w * q[2]; b += w } bh[j * cx + i] = a / b;
+    bh[j * cx + i] = ht(x, z);
   }
   const co = (f, x, z) => { const u = clamp((x - x0) / C, 0, cx - 1.01), v = clamp((z - z0) / C, 0, cz - 1.01), i = u | 0, j = v | 0, p = u - i, q = v - j, k = j * cx + i; return lerp(lerp(f[k], f[k + 1], p), lerp(f[k + cx], f[k + cx + 1], p), q) };
   W.shore = (x, z) => co(sd, x, z);
@@ -52,7 +51,7 @@ W.terrain = function () {
     const x = x0 + i * GS, z = z0 + j * GS, s = co(sd, x, z); let h;
     if (s < 0) h = Math.max(-6, s * .25); else {
       h = co(bh, x, z);
-      if (x > 0 && x < 900 && z > -1700 && z < 350) { const d = -sdPoly(LOW, x, z); h = d < 0 ? Math.min(h, 6) : lerp(Math.min(h, 6), h, sstep(6, 58, d)) }
+      if (x > 0 && x < 900 && z > -1700 && z < 350) { const d = -sdPoly(LOW, x, z); h = d < 0 ? Math.min(h, 6) : lerp(Math.min(h, 6), h, sstep(6, 32, d)) }
       h = Math.max(1.6, h) * sstep(-12, 34, s) + Math.min(1, s * .05);
     }
     H[j * nx + i] = h;
@@ -65,6 +64,9 @@ W.terrain = function () {
       const k = j * nx + i; if (H[k] < 1) continue; const d = Math.hypot(x0 + i * GS - m[3], z0 + j * GS - m[4]); H[k] = lerp(h0, H[k], sstep(r + 12, R, d))
     }
   }
+  { // the airport lies flat
+    const S = [...(W.runway || []), ...(W.apron || []).map(p => [p[0], p[1], p[p.length >> 2 << 1], p[(p.length >> 2 << 1) + 1]])]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const s of S) { a = Math.min(a, s[0], s[2]); c = Math.max(c, s[0], s[2]); b = Math.min(b, s[1], s[3]); d = Math.max(d, s[1], s[3]) }
+    for (let j = Math.max(0, Math.floor((b - 420 - z0) / GS)); j <= Math.min(nz - 1, (d + 420 - z0) / GS); j++) for (let i = Math.max(0, Math.floor((a - 420 - x0) / GS)); i <= Math.min(nx - 1, (c + 420 - x0) / GS); i++) { let q = 1e9; for (const s of S) q = Math.min(q, segD(x0 + i * GS, z0 + j * GS, s[0], s[1], s[2], s[3])); if (q < 420) H[j * nx + i] = lerp(25, H[j * nx + i], sstep(170, 420, q)) } for (const m of W.landmarks) if (m[0] === 'airport') m.y = raw(m[3], m[4]) }
   { // tunnel hill: portals at street level, Terazije about 9 m above
     const e = W.edges.find(q => q.cls === 4); if (e) { const n = e.x.length - 1, ya = raw(e.x[0], e.z[0]), yb = raw(e.x[n], e.z[n]), o = {}; W.tun = { e, w: 10, ya, yb, y: s => lerp(ya, yb, clamp(s / e.len, 0, 1)) };
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * GS, z = z0 + j * GS; let bd = 1e9, bs = 0; for (let k = 1; k <= n; k++) { const L = e.s[k] - e.s[k - 1] || 1, t = clamp(((x - e.x[k - 1]) * (e.x[k] - e.x[k - 1]) + (z - e.z[k - 1]) * (e.z[k] - e.z[k - 1])) / L / L, 0, 1), d = Math.hypot(x - lerp(e.x[k - 1], e.x[k], t), z - lerp(e.z[k - 1], e.z[k], t)); if (d < bd) { bd = d; bs = e.s[k - 1] + t * L } } if (bd > 90) continue; const m = Math.min(bs, e.len - bs), tg = W.tun.y(bs) + 9.5 * sstep(22, 72, m), q = j * nx + i; H[q] = lerp(tg, m < 24 ? H[q] : Math.max(H[q], tg), sstep(28, 90, bd)) } } }
@@ -75,29 +77,44 @@ W.terrain = function () {
     if (W.tun) { const e = W.tun.e, n = e.x.length - 1; W.tun.ya = raw(e.x[0], e.z[0]); W.tun.yb = raw(e.x[n], e.z[n]); W.tun.y = s => lerp(W.tun.ya, W.tun.yb, clamp(s / e.len, 0, 1)) }
   }
   W.parkL = Object.entries(W.parks);
-  const g = new T.Group(), CH = 46, green = lin(0x7d9a4e), dgreen = lin(0x55783c), pave = lin(0xb3a892), nb = lin(0x93a45f), sand = lin(0xcdb98a), field1 = lin(0xa9ab62), field2 = lin(0x87974f), field3 = lin(0xb7a263), tmp = new T.Color(), mat = W.mat.ground;
+  W.parkL.forEach(q => { const p = q[1]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]) } q.push([a, b, c, d]) });
+  const g = new T.Group(), CH = 40, green = lin(0x7d9a4e), dgreen = lin(0x55783c), pave = lin(0xb3a892), nb = lin(0x93a45f), sand = lin(0xcdb98a), field1 = lin(0xa9ab62), field2 = lin(0x87974f), field3 = lin(0xb7a263), tmp = new T.Color(), mat = W.mat.ground;
   const wx = i => x0 + i * GS + (i === 0 ? -5000 : i === nx - 1 ? 5000 : 0), wz = j => z0 + j * GS + (j === 0 ? -5000 : j === nz - 1 ? 5000 : 0);
-  for (let cj = 0; cj < nz - 1; cj += CH) for (let ci = 0; ci < nx - 1; ci += CH) {
+  const build = (ci, cj) => {
     const w = Math.min(CH, nx - 1 - ci), d = Math.min(CH, nz - 1 - cj), pos = [], col = [], idx = []; let any = false;
     for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
       const a = ci + i, b = cj + j, x = x0 + a * GS, z = z0 + b * GS, h = H[b * nx + a]; if (h > -1) any = true; pos.push(wx(a), h, wz(b));
       const s = co(sd, x, z), n = hash(a * 13.7 + b * 7.3);
-      if (s < 8) tmp.copy(sand); else if (W.isPark(x, z)) tmp.copy(green).lerp(dgreen, n * .7); else { const zn = W.zone(x, z); if (zn === 'field') { const cl = hash(Math.floor((x + z * .3) / 210) * 3.1 + Math.floor((z - x * .3) / 260) * 7.7); tmp.copy([field1, field2, field3, nb][cl * 4 | 0]).lerp(green, n * .15) } else tmp.copy(zn === 'nbg' || zn === 'kon' || zn === 'zemun' ? nb : zn === 'wild' ? dgreen : zn === 'villa' ? nb : pave).lerp(green, n * (zn === 'old' ? .16 : .28)) }
+      if (s < 8) tmp.copy(sand); else if (W.isPark(x, z)) tmp.copy(green).lerp(dgreen, n * .7); else { const zn = W.zone(x, z); if (zn === 'field') { const cl = hash(Math.floor((x + z * .3) / 210) * 3.1 + Math.floor((z - x * .3) / 260) * 7.7); tmp.copy([field1, field2, field3, nb][cl * 4 | 0]).lerp(green, n * .15) } else tmp.copy(zn === 'nbg' || zn === 'sub' || zn === 'kon' || zn === 'zemun' ? nb : zn === 'wild' ? dgreen : zn === 'villa' ? nb : pave).lerp(green, n * (zn === 'old' ? .16 : .28)) }
       col.push(tmp.r, tmp.g, tmp.b)
     }
-    if (!any) continue;
+    if (!any) return [];
     for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i; idx.push(a, a + w + 1, a + 1, a + 1, a + w + 1, a + w + 2) }
-    const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); q.setAttribute('color', new T.Float32BufferAttribute(col, 3)); q.setIndex(idx); q.computeVertexNormals(); const m = new T.Mesh(q, mat); m.receiveShadow = true; g.add(m)
-  }
+    const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); q.setAttribute('color', new T.Float32BufferAttribute(col, 3)); q.setIndex(idx); q.computeVertexNormals(); const m = new T.Mesh(q, mat); m.receiveShadow = true; return [m]
+  };
+  for (let cj = 0; cj < nz - 1; cj += CH) for (let ci = 0; ci < nx - 1; ci += CH) W.lazy(g, x0 + (ci + CH / 2) * GS, z0 + (cj + CH / 2) * GS, 720, MOBILE ? 2600 : 5200, () => build(ci, cj));
+  { // the whole country in coarse squares, a little lower, for the far view
+    const K = 10, FX = Math.ceil((nx - 1) / K), FZ = Math.ceil((nz - 1) / K), pos = [], col = [], idx = [], o2 = (i, n, w) => i === 0 ? -5000 : i === n ? 5000 : 0;
+    for (let j = 0; j <= FZ; j++) for (let i = 0; i <= FX; i++) { const a = Math.min(nx - 1, i * K), b = Math.min(nz - 1, j * K), x = x0 + a * GS, z = z0 + b * GS; let h = 1e9; for (let v = -5; v <= 5; v += 5) for (let u = -5; u <= 5; u += 5) h = Math.min(h, H[clamp(b + v, 0, nz - 1) * nx + clamp(a + u, 0, nx - 1)]); pos.push(x + o2(i, FX), h > 1 ? Math.max(.4, h - 9) : h - 3, z + o2(j, FZ)); const s = co(sd, x, z), zn = s < 8 ? 0 : W.isPark(x, z) ? 1 : W.near(x, z, null, 60) ? 2 : 3; tmp.copy([sand, dgreen, nb, [field1, field2, field3, nb][hash(i * 3.1 + j * 7.7) * 4 | 0]][zn]); col.push(tmp.r, tmp.g, tmp.b) }
+    for (let j = 0; j < FZ; j++) for (let i = 0; i < FX; i++) { const a = j * (FX + 1) + i; idx.push(a, a + FX + 1, a + 1, a + 1, a + FX + 1, a + FX + 2) }
+    const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); q.setAttribute('color', new T.Float32BufferAttribute(col, 3)); q.setIndex(idx); q.computeVertexNormals(); g.add(new T.Mesh(q, mat)) }
   return g;
 };
-W.HWY = /Аутопут|Првовенчаног|магистрална тангента|Арсенија Чарнојевића/;
+// ---------- parts of the city that are built when you come near and thrown away when you leave
+const LZ = []; let lzx = 1e9, lzz = 1e9;
+W.lazy = (G, x, z, r, near, make) => LZ.push({ G, x, z, r, near, make, on: null });
+W.stream = (x, z, all) => { // builds at most one part per call, nearest first; "all" fills everything in reach
+  let best = null, bd = 1e9; for (const q of LZ) { const d = Math.hypot(q.x - x, q.z - z) - q.r; if (q.on) { if (d > q.near + 500) { for (const m of q.on) { q.G.remove(m); m.geometry.dispose(); m.gone = 1 } if (q.on.length) W.chunks = W.chunks.filter(m => !m.gone); q.on = null } } else if (d < q.near + 160) { if (all) q.on = put(q); else { const p = d + q.near * .12; if (p < bd) { bd = p; best = q } } } }
+  if (best) best.on = put(best); return best; function put(q) { const L = q.make(); for (const m of L) q.G.add(m); return L } };
+W.lazyCount = () => [LZ.length, LZ.filter(q => q.on).length];
+
+W.HWY = /Аутопут|Првовенчаног|магистрална тангента|Арсенија Чарнојевића|Обилазница|Милош Велики/;
 W.vozd = (x, z) => { const lon = x / 78970 + LO, lat = -z / 111130 + LA; return lon > 20.466 && lon < 20.5005 && lat > 44.76 && lat < 44.7965 };
 // promenades: k Knez Mihailova, x the streets crossing it, s Skadarlija, z Zetska
 const SIDE = /^(Рајићева|Краља Петра|Николе Спасића|Ускочка|Хиљаду триста каплара|Вука Караџића|Ђуре Јакшића|Змај Јовина|Чика Љубина|Обилићев венац|Сремска)$/; W.prom = e => { if (e.cls !== 0) return ''; if (e.pr !== undefined) return e.pr; const x = e.x[0], z = e.z[0]; return e.pr = e.name === 'Кнеза Михаила' ? 'k' : x > 600 && x < 1250 && z > -520 && z < 200 && SIDE.test(e.name) ? 'x' : x < 1000 ? '' : e.name === 'Зетска' ? 'z' : e.name === 'Скадарска' || e.name === 'Скадарлија' ? 's' : '' };
-W.isPark = (x, z) => { for (const [, p] of W.parkL) if (inPoly(p, x, z)) return true; return inPoly(W.land[2], x, z) || inPoly(W.land[3], x, z) || !!W.land[5] && inPoly(W.land[5], x, z) };
+W.isPark = (x, z) => { for (const [, p, q] of W.parkL) if (x > q[0] && x < q[2] && z > q[1] && z < q[3] && inPoly(p, x, z)) return true; if (W.land[6] && inPoly(W.land[6], x, z)) return true; return inPoly(W.land[2], x, z) || inPoly(W.land[3], x, z) || !!W.land[5] && inPoly(W.land[5], x, z) };
 W.dorcol = (x, z) => { const lon = x / 78970 + LO, lat = -z / 111130 + LA; return lon > 20.4548 && lon < 20.4702 && lat > 44.8196 + Math.max(0, 20.4595 - lon) * .25 && lat < 44.8315 };
-W.zone = (x, z) => { const lon = x / 78970 + LO, lat = -z / 111130 + LA; if (inPoly(W.land[4], x, z)) return lat > 44.8655 || lon > 20.472 && lat > 44.838 ? 'field' : 'wild'; if (lon > 20.4952 || lat < 44.7585) return lon < 20.5235 && lat > 44.7745 && (lat < 44.8065 || lon < 20.503) && !(lat > 44.8065 && inPoly(W.parks.zvezdara, x, z)) ? 'kon' : 'field'; if (lon < 20.3870 && !(lon > 20.3735 && lat > 44.847)) return 'field'; if (lon < 20.4475 && lat > 44.7965 && !(lon > 20.44 && lat < 44.802)) return lat > 44.8385 ? 'zemun' : 'nbg'; if (lat < 44.7975 && lon < 20.4585) return 'villa'; return 'old' };
+W.zone = (x, z) => { const q = zone0(x, z); return q === 'field' && W.near(x, z, null, 38) && !W.isPark(x, z) ? 'sub' : q }; const zone0 = (x, z) => { const lon = x / 78970 + LO, lat = -z / 111130 + LA; if (inPoly(W.land[4], x, z)) return lat > 44.8655 || lon > 20.472 && lat > 44.838 ? 'field' : 'wild'; if (lon > 20.4952 || lat < 44.7585) return lon < 20.5235 && lat > 44.7745 && (lat < 44.8065 || lon < 20.503) && !(lat > 44.8065 && inPoly(W.parks.zvezdara, x, z)) ? 'kon' : 'field'; if (lon < 20.3870 && !(lon > 20.3735 && lat > 44.847)) return 'field'; if (lon < 20.4475 && lat > 44.7965 && !(lon > 20.44 && lat < 44.802)) return lat > 44.8385 ? 'zemun' : 'nbg'; if (lat < 44.7975 && lon < 20.4585) return 'villa'; return 'old' };
 
 // ---------- procedural textures (8 x 8 window modules each)
 function tex(s, f, rep = true) { const c = document.createElement('canvas'); c.width = c.height = s; f(c.getContext('2d'), s); const t = new T.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t }
@@ -183,7 +200,8 @@ W.prepRoads = function () {
   });
   W.adj = adj; delete W.rawRoads;
   // nearest road within a few metres of its edge: {e,d}
-  W.near = (x, z, skip, pad = 6) => { const l = grid.get(key(Math.floor(x / RC) + 100, Math.floor(z / RC) + 100)); let best = null, bd = pad, bk = 1; if (l) for (let i = 0; i < l.length; i += 2) { const e = l[i], k = l[i + 1]; if (e === skip) continue; const d = segD(x, z, e.x[k - 1], e.z[k - 1], e.x[k], e.z[k]) - e.w / 2; if (d < bd) { bd = d; best = e; bk = k } } return best && { e: best, d: bd, k: bk } };
+  W.near = (x, z, skip, pad = 6) => { if (pad > 12) { let b = null; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const q = near0(x + i * RC, z + j * RC, skip, pad, x, z); if (q && (!b || q.d < b.d)) b = q } return b } return near0(x, z, skip, pad, x, z) }; const near0 = (cx, cz, skip, pad, x, z) => { const l = grid.get(key(Math.floor(cx / RC) + 100, Math.floor(cz / RC) + 100)); let best = null, bd = pad, bk = 1; if (l) for (let i = 0; i < l.length; i += 2) { const e = l[i], k = l[i + 1]; if (e === skip) continue; const d = segD(x, z, e.x[k - 1], e.z[k - 1], e.x[k], e.z[k]) - e.w / 2; if (d < bd) { bd = d; best = e; bk = k } } return best && { e: best, d: bd, k: bk } };
+  W.around = (a, b, c, d) => { const S = new Set(); for (let i = Math.floor((a - 9) / RC) + 100; i <= Math.floor((c + 9) / RC) + 100; i++) for (let j = Math.floor((b - 9) / RC) + 100; j <= Math.floor((d + 9) / RC) + 100; j++) { const l = grid.get(key(i, j)); if (l) for (let k = 0; k < l.length; k += 2) S.add(l[k]) } return [...S].sort((p, q) => p.id - q.id) };
   // distance to the nearest carriageway edge; negative means on the asphalt
   W.asphalt = (x, z) => { const l = grid.get(key(Math.floor(x / RC) + 100, Math.floor(z / RC) + 100)); let bd = 6; if (l) for (let i = 0; i < l.length; i += 2) { const e = l[i], k = l[i + 1]; if (!e.cls) continue; const d = segD(x, z, e.x[k - 1], e.z[k - 1], e.x[k], e.z[k]) - e.w / 2; if (d < bd) bd = d } return bd };
   W.nodePos = i => { const e = adj[i][0]; if (!e) return null; const k = e.a === i ? 0 : e.x.length - 1; return [e.x[k], e.z[k]] };
@@ -196,13 +214,12 @@ class Buf { constructor() { this.p = []; this.n = []; this.u = []; this.c = []; 
 W.chunks = [];
 const TRAM = /^(Цара Душана|Карађорђева|Булевар [Вв]ојводе Бојовића|Џорџа Вашингтона|Булевар краља Александра|Рузвелтова|Немањина|27. марта|Старине Новака|Јурија Гагарина|Тадеуша Кошћушка|Савска$|Ресавска)/;
 W.roads = function () {
-  const G = new T.Group(), B = new Map(), get = (x, z, l) => { const k = ck(x, z) * 8 + l; let b = B.get(k); if (!b) { b = new Buf(); b.l = l; B.set(k, b) } return b }, LIFT = [.2, .26, .28, .23, .27, .21, .21], h = W.h;
+  const G = new T.Group(); let B = new Map(); const get = (x, z, l) => { const k = ck(x, z) * 8 + l; let b = B.get(k); if (!b) { b = new Buf(); b.l = l; B.set(k, b) } return b }, LIFT = [.2, .26, .28, .23, .27, .21, .21], h = W.h;
   const vert = (b, x, z, l, u, v) => { b.p.push(x, h(x, z) + LIFT[l], z); b.n.push(0, 127, 0); b.u.push(u, v); return b.v++ };
   const disc = (x, z, r, l) => { const b = get(x, z, l), c = vert(b, x, z, l, x / 6, z / 6), n = 10; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; vert(b, x + Math.cos(a) * r, z + Math.sin(a) * r, l, (x + Math.cos(a) * r) / 6, (z + Math.sin(a) * r) / 6) } for (let i = 0; i < n; i++)b.i.push(c, c + 1 + (i + 1) % n, c + 1 + i) };
   const quad = (x, z, dx, dz, L, w, l = 2) => { const b = get(x, z, l), v = b.v; for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) vert(b, x + dx * a * L / 2 - dz * c * w / 2, z + dz * a * L / 2 + dx * c * w / 2, l, 0, 0); b.i.push(v, v + 2, v + 1, v, v + 3, v + 2) };
-  const o = {}, done = new Set();
-  for (const e of W.edges) {
-    if (e.cls >= 3) continue; const n = Math.max(1, Math.ceil(e.len / 11));
+  const o = {}, done = new Set(), street = e => {
+    const n = Math.max(1, Math.ceil(e.len / 11));
     const S = []; for (let i = 0; i <= n; i++)S.push(e.len * i / n); for (let i = 1; i < e.s.length - 1; i++)S.push(e.s[i]); S.sort((a, b) => a - b);
     const mx = e.x[e.x.length >> 1], mz = e.z[e.x.length >> 1], ped = e.cls === 0, inp = ped && W.isPark(mx, mz);
     const pm = W.prom(e), lay = ped ? [[pm === 'k' || pm === 'x' ? 6 : pm ? 5 : 0, inp ? 3.4 : pm ? e.w + 5 : e.w]] : [[0, e.w + 5.2], [3, e.w + .55], [1, e.w]];
@@ -218,9 +235,12 @@ W.roads = function () {
       for (let i = 0; i <= N; i++) { const s = i * st, z = busy[i]; for (const t of tram) for (const g of [-.52, .52]) off(Math.min(e.len - .1, s), t + g, st + .5, .09, 4); if (z) continue; if (i % 2) for (const k of lanes) off(s, k, 2.8, .14); if (solid) { off(s, -.16, st + .1, .12); off(s, .16, st + .1, .12) } if (big) for (const k of [-1, 1]) off(s, k * edge, st + .1, .12); else if (e.w >= 6.5 && i % 3 === 0) off(s, 0, 1.7, .11); if (big && i % 11 === 5) off(s, e.w * .28, .75, .75, 4) }
       if (e.w > 6) for (const [i, d] of [...busy.keys()].flatMap(i => [[i, 1], [i, -1]])) { if (busy[i] !== 0 || !(busy[i + d] > 0) || (e.cls === 1 && hash(e.id + d) > .55)) continue; const s = i * st; if (s < 6 || s > e.len - 6) continue; for (let k = -e.w / 2 + .6; k < e.w / 2 - .2; k += 1.05) off(s, k, 3, .52); if (d === 1 || !e.dual) { W.at(e, s - d * 2.6, o); const h2 = e.dual ? 0 : e.w / 4 * d, wd = e.dual ? e.w * .92 : e.w * .46; quad(o.x - o.dz * h2, o.z + o.dx * h2, o.dx, o.dz, .4, wd) } }
     }
-  }
-  for (const n of W.bulbs || []) { const p = W.nodePos(n); if (!p) continue; disc(p[0], p[1], 9.4, 0); disc(p[0], p[1], 7.3, 3); disc(p[0], p[1], 7, 1) }
-  const M = [W.mat.walk, W.mat.road, W.mat.paint, W.mat.curb, W.mat.rail, W.mat.cobble, W.mat.granite], RO = [1, 3, 5, 2, 4, 1.5, 1.5]; for (const b of B.values()) { if (!b.v) continue; const m = b.mesh(M[b.l], false, b.l === 2 || b.l === 4 ? 420 : 1700); m.renderOrder = RO[b.l]; m.receiveShadow = true; G.add(m) } return G
+  };
+  const bulb = n => { const p = W.nodePos(n); if (!p) return; disc(p[0], p[1], 9.4, 0); disc(p[0], p[1], 7.3, 3); disc(p[0], p[1], 7, 1) };
+  const M = [W.mat.walk, W.mat.road, W.mat.paint, W.mat.curb, W.mat.rail, W.mat.cobble, W.mat.granite], RO = [1, 3, 5, 2, 4, 1.5, 1.5]; const C = new Map(), of = (x, z) => { const k = ck(x, z); let c = C.get(k); if (!c) C.set(k, c = [Math.floor((x + 12800) / CK) * CK - 12800 + CK / 2, Math.floor((z + 12800) / CK) * CK - 12800 + CK / 2, [], []]); return c };
+  for (const e of W.edges) if (e.cls < 3) of(e.x[e.x.length >> 1], e.z[e.x.length >> 1])[2].push(e); for (const n of W.bulbs || []) { const p = W.nodePos(n); if (p) of(...p)[3].push(n) }
+  for (const c of C.values()) W.lazy(G, c[0], c[1], 520, 1700, () => { B = new Map(); done.clear(); c[2].forEach(street); c[3].forEach(bulb); const L = []; for (const b of B.values()) { if (!b.v) continue; const m = b.mesh(M[b.l], false, b.l === 2 || b.l === 4 ? 420 : 1700); m.renderOrder = RO[b.l]; m.receiveShadow = true; L.push(m) } B = new Map(); return L });
+  return G
 };
 
 // ---------- colliders
@@ -239,14 +259,14 @@ const DT = [0xf4ecda, 0xd9cdb6, 0x8a4a36, 0x3f5a4c, 0x4a3426, 0x2b3035, 0xc2443a
 W.fronts = new Map(); // shopfronts: middle of the wall, direction along it, width, number of shops, first shop
 W.front = (x, z, max = 2.4) => { let best = null, bd = max; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of W.fronts.get((Math.floor(x / 60) + i) * 9999 + Math.floor(z / 60) + j) || []) { const dx = x - q.x, dz = z - q.z, u = dx * q.c + dz * q.s, v = -dx * q.s + dz * q.c; if (v < -.3 || v > bd || Math.abs(u) > q.w / 2) continue; const n = Math.min(q.N - 1, Math.floor((u + q.w / 2) / q.w * q.N)); bd = v; best = { type: 'front', kind: q.T[n], x, z, id: q.x + n } } return best };
 W.buildings = function () {
-  const G = new T.Group(), B = new Map(), get = (x, z, l) => { const k = ck(x, z) * 16 + l; let b = B.get(k); if (!b) { b = new Buf(); b.l = l; B.set(k, b) } return b };
+  const G = new T.Group(); let B = new Map(), built = false; const get = (x, z, l) => { const k = ck(x, z) * 16 + l; let b = B.get(k); if (!b) { b = new Buf(); b.l = l; B.set(k, b) } return b };
   const pl = [0xe9d8b4, 0xdcc9a4, 0xd8b98a, 0xe6cfc0, 0xcfc8ba, 0xeee6d6, 0xc9b79a, 0xd9c3b0, 0xbcb8ac, 0xe3c58f].map(lin), pc = [0xd6d1c6, 0xc3c0b8, 0xdad3c2, 0xb7b6b0, 0xcbbfae].map(lin), gc = [0xffffff, 0xe6f0f2, 0xd9e6ea].map(lin), rc = [0xa3502f, 0x8f4a30, 0xb1613c, 0x7a4632, 0x6d6460].map(lin), fr = [0x8d8981, 0x9d978b, 0x7f7c77].map(lin);
   const CLR = { genex: 80, usce: 85, kula: 62, beogradjanka: 34 }, clr = W.lm.filter(l => CLR[l.id]); // sight lines to the tall landmarks
-  W.blds.forEach((r, id) => {
+  const one = (r, id) => {
     if (clr.some(l => Math.hypot(r[0] / 10 - l.x, r[1] / 10 - l.z) < CLR[l.id])) return;
     const x = r[0] / 10, z = r[1] / 10, a = r[2] / 1000, w = r[3] / 10, d = r[4] / 10, H = r[5] / 10, t = r[6], c = Math.cos(a), s = Math.sin(a), q = hash(id * .137), q2 = hash(id * .71 + 3);
     const X = (u, v) => x + c * u - s * v, Z = (u, v) => z + s * u + c * v, cs = [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]]; let lo = 1e9, hi = -1e9; for (const [u, v] of cs) { const y = W.h(X(u, v), Z(u, v)); lo = Math.min(lo, y); hi = Math.max(hi, y) }
-    const base = (lo + hi) / 2, top = base + H, y0 = lo - .6; W.addBox(x, z, a, w, d, y0, top);
+    const base = (lo + hi) / 2, top = base + H, y0 = lo - .6; 
     const col = t === 0 ? pl[q * 10 | 0] : t === 1 ? pc[q * 5 | 0] : gc[q * 3 | 0], mw = t === 0 ? 2.9 : t === 1 ? 3.4 : 3.2, fh = t === 0 ? 3.6 : 3.1, kv = MOBILE ? t === 0 ? [0, 3, 5][q2 * 97 % 3 | 0] : t === 1 ? [1, 7][q2 * 61 % 2 | 0] : 2 : t === 0 ? [0, 3, 4, 5, 0, 3, 4][q2 * 97 % 7 | 0] : t === 1 ? [1, 6, 7][q2 * 61 % 3 | 0] : [2, 8][q2 * 31 % 2 | 0], b = get(x, z, kv), ou = (q2 * 8 | 0) / 8, ov = (q * 80 | 0) % 8 / 8, C = [col.r * 255, col.g * 255, col.b * 255];
     for (let i = 0; i < 4; i++) { const A = cs[i], D = cs[(i + 1) % 4], L = i % 2 ? d : w, nx = [0, 1, 0, -1][i], nz = [1, 0, -1, 0][i], NX = (c * nx - s * nz) * 127, NZ = (s * nx + c * nz) * 127, uu = Math.max(1, Math.round(L / mw)) / 8, v = b.v, v0 = (y0 - top) / fh / 8; b.p.push(X(...A), y0, Z(...A), X(...D), y0, Z(...D), X(...D), top, Z(...D), X(...A), top, Z(...A)); for (let k = 0; k < 4; k++) { b.n.push(NX, 0, NZ); b.c.push(...C) } b.u.push(ou, ov + v0, ou + uu, ov + v0, ou + uu, ov, ou, ov); b.i.push(v, v + 1, v + 2, v, v + 2, v + 3); b.v += 4 }
     const R = get(x, z, 10), tri = (pts, cl) => { const [A, D, E] = pts, ux = D[0] - A[0], uy = D[1] - A[1], uz = D[2] - A[2], vx = E[0] - A[0], vy = E[1] - A[1], vz = E[2] - A[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const m = Math.hypot(nx, ny, nz) || 1, v = R.v; for (const p of pts) { R.p.push(...p); R.n.push(nx / m * 127, ny / m * 127, nz / m * 127); R.c.push(cl.r * 255, cl.g * 255, cl.b * 255) } for (let k = 1; k < pts.length - 1; k++)R.i.push(v, v + k, v + k + 1); R.v += pts.length };
@@ -262,13 +282,16 @@ W.buildings = function () {
       if (fl > 2) for (let j = 1; j < fl; j++) for (let i = 0; i < n; i++) { if (hash(id + i * 3.3 + (q2 < .6 ? 0 : j)) > .27) continue; const u = (i + .5) * cw - w / 2, y = top - (fl - j) * fh + .28; if (y < gy + 3.4) continue; bx(u, y, F + .55, 2.1, .16, 1.1, tr); bx(u, y + .16, F + 1.06, 2.1, .85, .06, DT[5]); for (const a2 of [-1, 1]) bx(u + a2 * 1.02, y + .16, F + .55, .06, .85, 1.05, DT[5]); if (hash(i + j * 7 + id) > .5) bx(u - .5, y + .95, F + 1.02, .7, .28, .28, DT[6]) }
       if (t === 0) for (const a2 of [-.28, .3]) if (hash(id * 3 + a2) > .35) bx(w * a2, top + .8, -d * .12, .8, Math.min(w, d) * .2 + 1.2, .6, DT[2])
     }
-    const nb = W.near(X(0, d / 2 + 5), Z(0, d / 2 + 5), null, 6), pst = nb ? W.prom(nb.e) : '', zn = W.zone(x, z), bare = pst === 'z' && hash(id * 1.9) > .22; if (!bare && t < 2 && (zn === 'old' && H > 13 || zn === 'kon' && w < 34 && H > 12 || zn === 'zemun' && w < 34 && q2 < .4 && x > -3700)) {
-      const SH = W.SHOPS.length, g = get(x, z, 11), f = d / 2 + .12, N = Math.max(1, Math.round(w / 5)), yb = Math.min(W.h(X(-w / 2, f), Z(-w / 2, f)), W.h(X(w / 2, f), Z(w / 2, f))), kinds = [], key = Math.floor(x / 60) * 9999 + Math.floor(z / 60); let L = W.fronts.get(key); if (!L) W.fronts.set(key, L = []);
+    const nb = W.near(X(0, d / 2 + 5), Z(0, d / 2 + 5), null, 6), pst = nb ? W.prom(nb.e) : '', zn = W.zone(x, z), bare = pst === 'z' && hash(id * 1.9) > .22; if (!bare && t < 2 && (zn === 'old' && H > 13 || zn === 'kon' && w < 34 && H > 12 || zn === 'sub' && w < 30 && H > 9.5 && q2 < .55 && nb && nb.e.cls || zn === 'zemun' && w < 34 && q2 < .4 && x > -3700)) {
+      const SH = W.SHOPS.length, g = get(x, z, 11), f = d / 2 + .12, N = Math.max(1, Math.round(w / 5)), yb = Math.min(W.h(X(-w / 2, f), Z(-w / 2, f)), W.h(X(w / 2, f), Z(w / 2, f))), kinds = [], key = Math.floor(x / 60) * 9999 + Math.floor(z / 60); let L = W.fronts.get(key); if (!L) W.fronts.set(key, L = []); const had = L.some(q => q.id === id);
       for (let i = 0; i < N; i++) { let k = hash(id * 3.17 + i * 7.31) * 16 | 0; if (pst === 's') { const T8 = [1, 16, 17, 18, 19, 20, 21, 12]; k = T8[hash(id * 5.3 + i * 2.9) * 8 | 0]; if (i && kinds[i - 1] === k) k = T8[(T8.indexOf(k) + 3) % 8] } else if (i && kinds[i - 1] === k) k = (k + 5) % 16; kinds.push(k); const u0 = -w / 2 + w * i / N, u1 = -w / 2 + w * (i + 1) / N, v = g.v, e = .002; g.p.push(X(u0, f), yb, Z(u0, f), X(u1, f), yb, Z(u1, f), X(u1, f), yb + 4.6, Z(u1, f), X(u0, f), yb + 4.6, Z(u0, f)); for (let j = 0; j < 4; j++) g.n.push(-s * 127, 0, c * 127); g.u.push(k / SH + e, 0, (k + 1) / SH - e, 0, (k + 1) / SH - e, 1, k / SH + e, 1); g.i.push(v, v + 1, v + 2, v, v + 2, v + 3); g.v += 4 }
-      L.push({ x: X(0, f), z: Z(0, f), c, s, w, N, T: kinds })
+      if (!had) L.push({ id, x: X(0, f), z: Z(0, f), c, s, w, N, T: kinds })
     }
-  });
-  for (const b of B.values()) { const m = b.mesh(b.l === 11 ? W.mat.shop : b.l > 9 ? W.mat.solid : W.mat.wall[b.l], b.l !== 11, b.l === 12 ? MOBILE ? 360 : 520 : b.l === 11 ? MOBILE ? 340 : 450 : MOBILE ? b.l === 10 ? 1300 : 1600 : 6000); m.castShadow = b.l < 11; m.receiveShadow = true; G.add(m) } delete W.blds; return G
+  };
+  const C = new Map(); W.blds.forEach((r, id) => {
+    const x = r[0] / 10, z = r[1] / 10; if (clr.some(l => Math.hypot(x - l.x, z - l.z) < CLR[l.id])) return; const a = r[2] / 1000, w = r[3] / 20, d = r[4] / 20, c = Math.cos(a), s = Math.sin(a); let lo = 1e9, hi = -1e9; for (const u of [-w, w]) for (const v of [-d, d]) { const y = W.h(x + c * u - s * v, z + s * u + c * v); lo = Math.min(lo, y); hi = Math.max(hi, y) } W.addBox(x, z, a, w * 2, d * 2, lo - .6, (lo + hi) / 2 + r[5] / 10);
+    const k = ck(x, z); let q = C.get(k); if (!q) C.set(k, q = [Math.floor((x + 12800) / CK) * CK - 12800 + CK / 2, Math.floor((z + 12800) / CK) * CK - 12800 + CK / 2, []]); q[2].push(r, id) });
+  for (const c of C.values()) W.lazy(G, c[0], c[1], 460, MOBILE ? 1500 : 4200, () => { B = new Map(); for (let i = 0; i < c[2].length; i += 2) one(c[2][i], c[2][i + 1]); const L = []; for (const b of B.values()) { const m = b.mesh(b.l === 11 ? W.mat.shop : b.l > 9 ? W.mat.solid : W.mat.wall[b.l], b.l !== 11, b.l === 12 ? MOBILE ? 360 : 520 : b.l === 11 ? MOBILE ? 340 : 450 : MOBILE ? b.l === 10 ? 1300 : 1600 : 4600); m.castShadow = b.l < 11; m.receiveShadow = true; L.push(m) } B = new Map(); return L }); delete W.blds; return G
 };
 
 // ---------- bridges
@@ -290,7 +313,7 @@ W.buildBridges = function () {
     for (let i = 0; i < N; i++) {
       const A = st[i], D = st[i + 1], pt = (S, k, dy) => [S[0] + S[3] * k, S[1] + dy, S[2] + S[4] * k], h = w / 2;
       face(top, pt(A, -h, 0), pt(A, h, 0), pt(D, h, 0), pt(D, -h, 0), [0, A[5] / 6, w / 6, A[5] / 6, w / 6, D[5] / 6, 0, D[5] / 6]);
-      const mx = (A[0] + D[0]) / 2, mz = (A[2] + D[2]) / 2, my = (A[1] + D[1]) / 2, clr = my - W.h(mx, mz), low = clr < 4.6, par = clr > .5 ? 1 : .02; let dk = id === 'gazela' ? 2.4 + Math.abs(i / N - .5) * 4 : 2.6; if (low) dk = 0; for (const sg of [1, -1]) for (const S of low ? [A, D] : []) dk = Math.max(dk, S[1] - W.h(S[0] + S[3] * sg * h, S[2] + S[4] * sg * h) + 1.2); if (low && clr > .5) for (const sg of [1, -1]) W.addBox(mx + A[3] * sg * h, mz + A[4] * sg * h, Math.atan2(D[2] - A[2], D[0] - A[0]), Math.hypot(D[0] - A[0], D[2] - A[2]) + .3, .5, my - clr - 3, my + .95); for (const sg of [1, -1]) { const q = sg * h; const f = (a, b, c, d) => sg > 0 ? face(side, a, b, c, d) : face(side, b, a, d, c); f(pt(D, q, -dk), pt(A, q, -dk), pt(A, q, par), pt(D, q, par)); f(pt(A, q - sg * .3, 0), pt(D, q - sg * .3, 0), pt(D, q - sg * .3, par), pt(A, q - sg * .3, par)); f(pt(A, q - sg * .3, par), pt(D, q - sg * .3, par), pt(D, q, par), pt(A, q, par)) }
+      const mx = (A[0] + D[0]) / 2, mz = (A[2] + D[2]) / 2, my = (A[1] + D[1]) / 2, clr = my - W.h(mx, mz), low = clr < 4.6, open = low && Math.min(i, N - 1 - i) * L / N < 22, par = clr > .5 && !open ? 1 : .02; let dk = id === 'gazela' ? 2.4 + Math.abs(i / N - .5) * 4 : 2.6; if (low) dk = 0; for (const sg of [1, -1]) for (const S of low ? [A, D] : []) dk = Math.max(dk, S[1] - W.h(S[0] + S[3] * sg * h, S[2] + S[4] * sg * h) + 1.2); if (low && clr > .5 && !open) for (const sg of [1, -1]) W.addBox(mx + A[3] * sg * h, mz + A[4] * sg * h, Math.atan2(D[2] - A[2], D[0] - A[0]), Math.hypot(D[0] - A[0], D[2] - A[2]) + .3, .5, my - clr - 3, my + .95); for (const sg of [1, -1]) { const q = sg * h; const f = (a, b, c, d) => sg > 0 ? face(side, a, b, c, d) : face(side, b, a, d, c); f(pt(D, q, -dk), pt(A, q, -dk), pt(A, q, par), pt(D, q, par)); f(pt(A, q - sg * .3, 0), pt(D, q - sg * .3, 0), pt(D, q - sg * .3, par), pt(A, q - sg * .3, par)); f(pt(A, q - sg * .3, par), pt(D, q - sg * .3, par), pt(D, q, par), pt(A, q, par)) }
       face(side, pt(A, h, -dk), pt(A, -h, -dk), pt(D, -h, -dk), pt(D, h, -dk));
       if (i % 2) for (const k of [-w / 4, 0, w / 4]) { const q = k ? .08 : .2; const m = [pt(A, k - q, .05), pt(A, k + q, .05), pt(D, k + q, .05), pt(D, k - q, .05)]; const c0 = C.slice(); C.splice(0, 3, 235, 232, 222); face(side, ...m); C.splice(0, 3, ...c0) }
     }
@@ -331,7 +354,7 @@ W.buildTunnel = function () {
 const cells = new Map(), PC = 160;
 W.props = function (ci, cj) {
   const k = ci * 9999 + cj; let c = cells.get(k); if (c) return c; c = { trees: [], lamps: [], cars: [], bins: [], benches: [], stops: [], cafes: [] }; cells.set(k, c); const x0 = ci * PC, z0 = cj * PC, o = {}, own = (x, z) => Math.floor(x / PC) === ci && Math.floor(z / PC) === cj, seen = new Set();
-  for (const e of W.edges) { if (e.cls >= 3 || e.len < 14 || W.prom(e)) continue; if (e.bb === undefined) { let a = 1e9, b = 1e9, c2 = -1e9, d = -1e9; for (let i = 0; i < e.x.length; i++) { a = Math.min(a, e.x[i]); b = Math.min(b, e.z[i]); c2 = Math.max(c2, e.x[i]); d = Math.max(d, e.z[i]) } e.bb = [a, b, c2, d] } const q = e.bb; if (q[0] > x0 + PC + 9 || q[2] < x0 - 9 || q[1] > z0 + PC + 9 || q[3] < z0 - 9) continue; seen.add(e) }
+  for (const e of W.around(x0, z0, x0 + PC, z0 + PC)) { if (e.cls >= 3 || e.len < 14 || W.prom(e)) continue; if (e.bb === undefined) { let a = 1e9, b = 1e9, c2 = -1e9, d = -1e9; for (let i = 0; i < e.x.length; i++) { a = Math.min(a, e.x[i]); b = Math.min(b, e.z[i]); c2 = Math.max(c2, e.x[i]); d = Math.max(d, e.z[i]) } e.bb = [a, b, c2, d] } const q = e.bb; if (q[0] > x0 + PC + 9 || q[2] < x0 - 9 || q[1] > z0 + PC + 9 || q[3] < z0 - 9) continue; seen.add(e) }
   for (const e of seen) {
     const st = e.cls === 2 ? 13 : e.cls ? 7.5 : 16; let n = 0; for (let s = 9; s < e.len - 8; s += st, n++) for (const sg of [1, -1]) {
       const r = hash(e.id * 1.7 + s * .31 + sg); W.at(e, s, o); const dor = e.cls < 2 && e.name && W.dorcol(o.x, o.z); if (CAFE.test(e.name) && hash(e.id + s * 1.3 + sg * 5) < .55) { const k = (e.cls ? e.w / 2 + 2.05 : Math.max(1.6, e.w / 2 - .6)) * sg, x = o.x - o.dz * k, z = o.z + o.dx * k; if (own(x, z) && !W.inside(x, z, W.h(x, z), .7) && W.asphalt(x, z) > .9) c.cafes.push({ x, z, a: r * 6, r }) }
@@ -342,7 +365,7 @@ W.props = function (ci, cj) {
     }
   }
   for (const q of W.lots) if (own(q.x, q.z)) c.cars.push({ ...q });
-  for (let i = 0; i < 90; i++) { const r = hash(k * .013 + i * 1.37), x = x0 + hash(i + k * .7) * PC, z = z0 + r * PC; if (W.shore(x, z) < 14) continue; const pk = W.isPark(x, z), zn = W.zone(x, z); if (!pk && !(zn === 'nbg' && i < 18) && !(zn === 'villa' && i < 34) && !(zn === 'zemun' && i < 12) && !(zn === 'kon' && i < 24) && !(zn === 'field' && i < 7) && !(zn === 'wild' && i < 40) && !(zn === 'old' && i < 11)) continue; if (W.near(x, z, null, 4.6) || W.onBridge(x, z) || W.inside(x, z, W.h(x, z), 3)) continue; if (W.keepClear.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) continue; c.trees.push({ x, z, s: .8 + hash(r * 77) * .8, r: hash(r * 31) }) }
+  for (let i = 0; i < 90; i++) { const r = hash(k * .013 + i * 1.37), x = x0 + hash(i + k * .7) * PC, z = z0 + r * PC; if (W.shore(x, z) < 14) continue; const pk = W.isPark(x, z), zn = W.zone(x, z); if (!pk && !(zn === 'nbg' && i < 18) && !(zn === 'villa' && i < 34) && !(zn === 'zemun' && i < 12) && !(zn === 'kon' && i < 24) && !(zn === 'sub' && i < 26) && !(zn === 'field' && i < 7) && !(zn === 'wild' && i < 40) && !(zn === 'old' && i < 11)) continue; if (W.near(x, z, null, 4.6) || W.onBridge(x, z) || W.inside(x, z, W.h(x, z), 3)) continue; if (W.keepClear.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) continue; c.trees.push({ x, z, s: .8 + hash(r * 77) * .8, r: hash(r * 31) }) }
   return c
 };
 W.PC = PC;

@@ -88,6 +88,7 @@ const Phys = {
   },
   // impulse at a contact; b may be null for fixed objects. Returns closing speed
   push(a, b, c, e = .22, mu = .28) {
+    this.at = c;
     const A = VK[a.k], B = b && VK[b.k], ia = 1 / A.m, ib = b ? 1 / B.m : 0, Ia = 3 / (A.m * (A.hw ** 2 + A.hl ** 2)), Ib = b ? 3 / (B.m * (B.hw ** 2 + B.hl ** 2)) : 0, s = c.d / (ia + ib) * .85; a.x += c.nx * s * ia; a.z += c.nz * s * ia; if (b) { b.x -= c.nx * s * ib; b.z -= c.nz * s * ib }
     const ax = c.x - a.x, az = c.z - a.z, bx = b ? c.x - b.x : 0, bz = b ? c.z - b.z : 0, vel = () => [a.vx + a.w * az - (b ? b.vx + b.w * bz : 0), a.vz - a.w * ax - (b ? b.vz - b.w * bx : 0)]; let [vx, vz] = vel(); const vn = vx * c.nx + vz * c.nz; if (vn >= 0) return 0;
     const cr = (x, z, nx, nz) => z * nx - x * nz, app = (nx, nz, j) => { a.vx += nx * j * ia; a.vz += nz * j * ia; a.w += cr(ax, az, nx, nz) * j * Ia; if (b) { b.vx -= nx * j * ib; b.vz -= nz * j * ib; b.w -= cr(bx, bz, nx, nz) * j * Ib } }, K = (nx, nz) => ia + ib + cr(ax, az, nx, nz) ** 2 * Ia + cr(bx, bz, nx, nz) ** 2 * Ib; const j = -(1 + e) * vn / K(c.nx, c.nz); app(c.nx, c.nz, j);

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Beograd Drive</title>
-<meta name="claude:search" content="Open-world 3D driving and walking game set in Belgrade, Serbia, with real street layout, both river banks, five bridges, the Terazije tunnel and 60 landmarks. Drive a car, van or city bus, walk, take taxi fares, pick up dinars and spend them at bakeries and garages, and buy clothes in the malls, read short histories of the landmarks, throw snowballs in winter, and meet comic characters at night. Keyboard or a single touch joystick. Low-poly look with day, sunset and night, similar to an open-world taxi game.">
+<meta name="claude:search" content="Open-world 3D driving and walking game set in Belgrade, Serbia, with real street layout, both river banks, five bridges, the Terazije tunnel and 100 landmarks. Drive a car, van or city bus, walk, take taxi fares, pick up dinars and spend them at bakeries and garages, and buy clothes in the malls, read short histories of the landmarks, throw snowballs in winter, and meet comic characters at night. Keyboard or a single touch joystick. Low-poly look with day, sunset and night, similar to an open-world taxi game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -19,7 +19,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 <style>
 #title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,5vw,56px);background:linear-gradient(0deg,#0d2436e6 0,#0d243699 34%,#0d243600 68%)}
 #title h1{margin:0;font-size:min(clamp(56px,12vw,132px),23vh);font-weight:900;line-height:.86;letter-spacing:-.01em;color:var(--cream)}
-#title p{margin:14px 0 20px;max-width:46ch;font-size:19px}
+#lang{display:flex;gap:8px;margin:12px 0 0}#lang button{min-height:44px;padding:0 18px;font-size:17px;background:#12324bcc;border:2px solid #ffffff70;color:#fff}#lang button[aria-pressed=true]{background:var(--cream);color:#14202a;border-color:var(--cream)}
+#title p{margin:12px 0 4px;max-width:46ch;font-size:19px}
 #go{background:var(--red);padding:0 28px;min-height:56px;font-size:23px}
 #go:disabled{background:#35536b;cursor:default}
 #title .row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
@@ -27,9 +28,11 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 #bar{height:6px;width:min(420px,100%);background:#ffffff33;border-radius:3px;margin-bottom:18px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--cream)}
 </style>
 <section id="title">
- <h1>Beograd<br>Drive</h1>
- <p>Real streets, both rivers, 60 landmarks. Drive it, then get out and walk it.</p>
- <div id="bar"><i></i></div>
+ <h1 data-notr>Beograd<br>Drive</h1>
+ <p>Real streets, both rivers, 100 landmarks. Drive it, then get out and walk it.</p>
+ <p>In a hurry? Open the map and pick any place to be there at once.</p>
+ <div id="lang" role="group" aria-label="Language"><button data-l="sr" data-notr>Srpski</button><button data-l="en" data-notr>English</button></div>
+ <div id="bar" style="margin-top:16px"><i></i></div>
  <div class="row"><button id="go" disabled>Loading the city…</button><span id="keys"></span></div>
 </section>
 
@@ -53,7 +56,7 @@ body.touch #cash{bottom:200px}
 #throw{right:122px;bottom:62px;width:78px!important;height:78px!important;font-size:17px;background:#2b7fb0cc!important}
 #duel{position:absolute;left:50%;top:112px;transform:translateX(-50%);background:var(--red);border-radius:8px;padding:6px 18px;font-size:25px;font-weight:900;white-space:nowrap}
 #act{right:22px;bottom:96px;width:88px!important;height:88px!important;font-size:19px}
-#pad{position:absolute;left:0;bottom:0;width:min(50vw,340px);height:min(54vh,340px);pointer-events:auto;touch-action:none}
+#pad{position:absolute;left:0;bottom:0;width:215px;height:min(60vh,222px);pointer-events:auto;touch-action:none}
 #stick{position:absolute;left:24px;bottom:30px;width:156px;height:156px;border-radius:50%;background:#12324b66;border:2px solid #ffffff80;pointer-events:none}#stick i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:#ffffffd0}
 body.touch #stat{bottom:10px}body.touch #kmh{font-size:38px}body.touch #money{font-size:16px}body.touch #act{bottom:128px}body.touch #throw{bottom:96px}
 
@@ -74,18 +77,31 @@ body.touch #stat{bottom:10px}body.touch #kmh{font-size:38px}body.touch #money{fo
 <style>
 #shop{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#0d243680}
 #shop article{width:min(440px,100%);max-height:100%;overflow:auto;background:var(--cream);color:#1d2b36;border-radius:8px;padding:18px;box-shadow:0 10px 34px #0008}
+#nave{display:none;position:absolute;inset:0;width:100%;height:100%}#shop.nave{background:#170d0c;place-items:end center}#shop.nave #nave{display:block}#shop.nave article{position:relative;background:#f3e6c9}#shop.nave button{padding:7px 13px;font-size:17px}@media(orientation:portrait){#shop.nave{padding-top:0}#nave{height:42%}#shop.nave article{max-height:57%}}@media(orientation:landscape){#shop.nave{place-items:center end}#nave{width:62%}#shop.nave article{width:min(400px,40%)}}.fl{animation:fl 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes fl{50%{transform:scale(.9,1.12)}}@media(prefers-reduced-motion:reduce){.fl{animation:none}}
 #shop h2{margin:0;font-size:27px;font-weight:900;line-height:1.08}#shop p{margin:8px 0 10px;font-size:18px}#shop output{font-weight:700;color:#8a2420}
 #shop div{display:grid;gap:7px;margin-top:12px}#shop button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--navy);color:#fff;padding:10px 14px;font-size:18px}#shop button:disabled{background:#c9c0ac;color:#5b5648;cursor:default}#shop button:last-child{background:var(--red)}#shop button b{flex:none}
 </style>
 <section id="shop" hidden aria-label="Shop"><article><h2></h2><p></p><output></output><div></div></article></section>
 
 <style>
-#info{position:fixed;inset:0;display:grid;place-items:end center;padding:16px;background:#0d243659;cursor:pointer}
-#info article{cursor:auto;width:min(620px,100%);max-height:100%;overflow:auto;background:var(--navy);color:#fff;border:3px solid #fff;outline:4px solid var(--navy);border-radius:7px;padding:16px 20px 16px;box-shadow:0 10px 34px #0009;margin-bottom:max(4px,env(safe-area-inset-bottom))}
-#info h2{margin:0;font-size:31px;font-weight:900;line-height:1.02;text-wrap:balance}#info h3{margin:4px 0 0;font-size:18px;font-weight:500;opacity:.85}#info p{margin:12px 0 16px;font-size:19px;line-height:1.4;max-width:58ch}
-#info .row{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap}#ix{background:var(--red);padding:0 24px;min-height:50px;font-size:19px}#info label{display:flex;gap:9px;align-items:center;font-size:16px;min-height:44px;cursor:pointer}#info input{width:20px;height:20px;accent-color:var(--red)}
+#info{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;display:flex;align-items:flex-end;justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#0d243659;cursor:pointer;box-sizing:border-box}#info[hidden]{display:none}
+#info article{position:relative;box-sizing:border-box;cursor:auto;width:min(620px,100%);max-height:min(100%,520px);min-height:0;display:flex;flex-direction:column;background:var(--navy);color:#fff;border:3px solid #fff;border-radius:7px;padding:14px 18px 8px;box-shadow:0 10px 34px #0009}
+#info h2{flex:none;margin:0;padding-right:48px;font-size:clamp(22px,5.4vmin,30px);font-weight:900;line-height:1.04;text-wrap:balance}#info h3{flex:none;margin:3px 0 0;padding-right:48px;font-size:17px;font-weight:500;opacity:.85}
+#info .txt{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin:10px -8px 6px 0;padding-right:8px;scrollbar-width:thin;scrollbar-color:#ffffff80 transparent}#info .txt.more{border-bottom:2px solid #ffffff30}#info .txt p{white-space:pre-line;margin:0 0 10px;font-size:18px;line-height:1.38;max-width:58ch}
+#ix{position:absolute;right:6px;top:6px;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:var(--red);font-size:28px;line-height:1;font-weight:700}#info label{flex:none;display:flex;gap:9px;align-items:center;font-size:15px;min-height:40px;cursor:pointer}#info label[hidden]{display:none}#info input{width:20px;height:20px;accent-color:var(--red)}
+@media(max-height:460px){#info article{padding:9px 14px 4px}#info .txt{margin-top:6px}#info .txt p{font-size:16px;line-height:1.3}#info label{min-height:34px;font-size:14px}}
 </style>
-<section id="info" hidden role="dialog" aria-label="About this landmark"><article><h2></h2><h3></h3><p></p><div class="row"><button id="ix">Close and carry on</button><label><input type="checkbox" id="noinfo"> Don’t show these by themselves</label></div></article></section>
+<section id="info" hidden role="dialog" aria-label="About this landmark"><article><h2></h2><h3></h3><button id="ix" aria-label="Close this note">×</button><div class="txt" tabindex="0"><p class="en"></p></div><label><input type="checkbox" id="noinfo"><span>Don’t show these by themselves</span></label></article></section>
+
+<style>
+#fin{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;box-sizing:border-box;overflow-y:auto;background:linear-gradient(#071321e6,#0d2436b3 45%,#0d2436f2);padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:flex}#fin[hidden]{display:none}#fire{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#fin article{position:relative;margin:auto;width:min(620px,100%);color:#fff;text-align:center}#fin h2{margin:0;font-size:clamp(46px,13vmin,104px);line-height:.92;font-weight:900;color:var(--cream);text-wrap:balance}#fin p{margin:16px auto 18px;font-size:19px;line-height:1.4;max-width:46ch}
+#fin dl{margin:0 0 16px;border-top:2px solid #ffffff38}#fin dl div{display:flex;justify-content:space-between;gap:16px;padding:8px 4px;border-bottom:2px solid #ffffff38;font-size:18px}#fin dt{opacity:.85}#fin dd{margin:0;font-weight:900}#fin ul{list-style:none;margin:0 0 20px;padding:0;font-size:18px;line-height:1.5;color:#ffd98a;font-weight:700}
+#fin .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#fin button{min-height:50px;padding:8px 22px;font-size:18px}#fgo{background:var(--red)}#fagain{background:#2a5170}
+body.fin #hud{visibility:hidden}body.fin #hud *{visibility:hidden!important}
+@media(max-height:460px){#fin{padding-top:8px;padding-bottom:8px}#fin article{width:min(700px,100%)}#fin p{margin:6px auto 8px;font-size:15px;line-height:1.28;max-width:74ch}#fin h2{font-size:38px}#fin dl{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-bottom:8px}#fin dl div{padding:4px 2px;font-size:15px}#fin ul{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px;font-size:14px;margin-bottom:8px}#fin button{min-height:44px;font-size:16px}}
+</style>
+<section id="fin" hidden role="dialog" aria-label="All places found"><canvas id="fire"></canvas><article><h2>Belgrade is yours</h2><p></p><dl></dl><ul><li>10,000 RSD from the city</li><li>Golden paint for your car</li><li>The trubači play for you for three minutes</li></ul><div class="row"><button id="fgo">Keep driving</button><button id="fagain">Find them all again</button></div></article></section>
 
 <style>
 #map{position:fixed;inset:0;background:#12324b;display:flex;flex-direction:column}
@@ -97,27 +113,37 @@ body.touch #stat{bottom:10px}body.touch #kmh{font-size:38px}body.touch #money{fo
 #pick div{overflow:auto;padding:0 8px 8px;display:grid;gap:5px;overscroll-behavior:contain}#pick div button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--navy);color:#fff;padding:0 13px;font-size:17px}#pick div button.zoom{background:#2b7fb0;justify-content:center}#pick small{font-size:14px;font-weight:500;opacity:.8;flex:none}
 #map footer{padding:7px 14px 9px;font-size:13px;line-height:1.25}
 @media(max-width:520px){#map h2{font-size:0}}
-@media(max-height:460px){#map header{padding:5px 12px}#map header>button{min-height:38px}#filt{padding-bottom:5px}#filt button{min-height:32px}#map footer{padding:3px 12px 4px;font-size:11px}#pick{max-height:calc(100% - 16px);bottom:8px}#info{padding:8px}#info article{padding:10px 16px}#info h2{font-size:25px}#info p{font-size:17px;margin:6px 0 8px;line-height:1.3}}
+@media(max-height:460px){#map header{padding:5px 12px}#map header>button{min-height:38px}#filt{padding-bottom:5px}#filt button{min-height:32px}#map footer{padding:3px 12px 4px;font-size:11px}#pick{max-height:calc(100% - 16px);bottom:8px}}
 </style>
 <section id="map" hidden aria-label="City map">
  <header><h2>Belgrade</h2><button id="ml">Places</button><button class="z" id="zo" aria-label="Zoom out">−</button><button class="z" id="zi" aria-label="Zoom in">+</button><button id="mx">Close</button></header>
  <div id="filt" role="group" aria-label="Show on the map"></div>
  <div id="pan"><canvas id="big"></canvas><div id="pick" hidden style=""><header><h3></h3><button aria-label="Close list">×</button></header><div></div></div></div>
- <footer>Tap a point to travel there; a number means several places close together. Streets © OpenStreetMap contributors (ODbL), via EqualStreetNames. Radio list: Radio Browser. Buildings, terrain and models are approximations.</footer>
+ <footer>Tap a point to travel there; a number means several places close together. Streets © OpenStreetMap contributors (ODbL), via EqualStreetNames. Radio list: Radio Browser. Ground heights: produced using Copernicus data and information funded by the European Union, EU-DEM layers, with NASA SRTM, via Terrain Tiles. Buildings and models are approximations.</footer>
 </section>
+<!-- Visitor statistics: make a free account on goatcounter.com and put its code between the quotes. Empty means off. -->
+<script>window.BGD_STATS = ''</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="world.js?v=20037"></script>
-<script src="graffiti.js?v=20037"></script>
-<script src="landmarks.js?v=20037"></script>
-<script src="city.js?v=20037"></script>
-<script src="vehicles.js?v=20037"></script>
-<script src="family.js?v=20037"></script>
-<script src="traffic.js?v=20037"></script>
-<script src="extras.js?v=20037"></script>
-<script src="street.js?v=20037"></script>
-<script src="radio.js?v=20037"></script>
-<script src="holiday.js?v=20037"></script>
-<script src="play.js?v=20037"></script>
-<script src="map.js?v=20037"></script>
-<script src="game.js?v=20037"></script>
+<script src="world.js?v=20947"></script>
+<script src="stats.js?v=20947"></script>
+<script src="sound.js?v=20947"></script>
+<script src="graffiti.js?v=20947"></script>
+<script src="landmarks.js?v=20947"></script>
+<script src="city.js?v=20947"></script>
+<script src="places.js?v=20947"></script>
+<script src="lang.js?v=20947"></script>
+<script src="notes.js?v=20947"></script>
+<script src="more.js?v=20947"></script>
+<script src="people.js?v=20947"></script>
+<script src="vehicles.js?v=20947"></script>
+<script src="damage.js?v=20947"></script>
+<script src="family.js?v=20947"></script>
+<script src="traffic.js?v=20947"></script>
+<script src="extras.js?v=20947"></script>
+<script src="street.js?v=20947"></script>
+<script src="radio.js?v=20947"></script>
+<script src="holiday.js?v=20947"></script>
+<script src="play.js?v=20947"></script>
+<script src="map.js?v=20947"></script>
+<script src="game.js?v=20947"></script>
 </body></html>

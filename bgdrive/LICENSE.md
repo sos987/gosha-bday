@@ -87,3 +87,12 @@ other liability arising from the Work or its use.
 
 If you break these terms, your permission ends. It returns if you fix the problem
 within 30 days of learning about it.
+
+
+## Ground heights (heights.json)
+
+Derived from Terrain Tiles on AWS (Mapzen/Tilezen Joerd), resampled to 50 m and
+smoothed. Sources for this area: EU-DEM, produced using Copernicus data and
+information funded by the European Union; and NASA SRTM, public domain. Free to
+use and share with this credit. It is not lidar and not CC0: no CC0 lidar of
+Belgrade was found.
