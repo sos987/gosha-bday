@@ -41,6 +41,43 @@ float rN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rH(i)
     };
     p.customProgramCacheKey = () => 'relief-ground'; return p;
   }
+  // Triplanar detail: one generated texture, R = grass, G = stone/plaster grain, B = roof tiles, projected along x, y and z.
+  let detail;
+  function detailTex() {
+    const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), d = g.createImageData(S, S);
+    const h = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v) };
+    const vn = (x, y, n) => { const u = x / S * n, v = y / S * n, i = u | 0, j = v | 0, f = u - i, q = v - j, a = (p, r) => h(p % n, r % n); return (a(i, j) * (1 - f) + a(i + 1, j) * f) * (1 - q) + (a(i, j + 1) * (1 - f) + a(i + 1, j + 1) * f) * q };
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const k = (y * S + x) * 4, row = y >> 5, tx = (x + (row & 1) * 16) % S;
+      d.data[k] = 255 * (.5 * vn(x, y, 12) + .3 * vn(x, y, 48) + .2 * h(x, y));
+      d.data[k + 1] = 255 * (.45 * vn(x, y, 6) + .35 * vn(x, y, 24) + .2 * vn(x, y, 96));
+      d.data[k + 2] = y % 32 < 5 ? 50 : tx % 32 < 3 ? 80 : 255 * (.35 + .25 * h(tx >> 5, row) + .3 * (y % 32) / 32);
+      d.data[k + 3] = 255;
+    }
+    g.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
+  }
+  function triplanar(m, kind) {
+    const base = m.onBeforeCompile;
+    const pick = {
+      ground: `float grass=smoothstep(1.,1.1,vColor.g/max(vColor.r,.001)), steep=smoothstep(.02,.09,1.-n.y);
+        float gr=tri(.16,n).r, st=tri(.11,n).g; float v=mix(mix(st,gr,grass),st*.8,steep); diffuseColor.rgb*=mix(1.,.35+1.3*v,uRelief);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.25,1.02,.75),uRelief*grass*smoothstep(.5,.72,tri(.013,n).g));`,
+      roof: `float tile=step(1.25,vColor.r/max(vColor.g,.001)); vec3 side=vec3(n.x,0.,n.z);
+        float v=tile>.5?tri(.55,side).b:tri(.3,n).g; diffuseColor.rgb*=mix(1.,.3+1.4*v,uRelief);`,
+      stone: `diffuseColor.rgb*=mix(1.,.55+.9*tri(.22,n).g,uRelief);`
+    }[kind];
+    m.onBeforeCompile = (s, r) => {
+      base.call(m, s, r); s.uniforms.uRelief = U; s.uniforms.uDetail = { value: detail };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTp,vTn;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvTp=(modelMatrix*vec4(transformed,1.)).xyz; vTn=mat3(modelMatrix)*objectNormal;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vTp,vTn; uniform sampler2D uDetail;${kind === 'ground' ? '' : 'uniform float uRelief;'}
+vec4 tri(float k,vec3 n){vec3 w=pow(abs(n),vec3(4.));w/=max(w.x+w.y+w.z,1e-4);return texture2D(uDetail,vTp.zy*k)*w.x+texture2D(uDetail,vTp.xz*k)*w.y+texture2D(uDetail,vTp.xy*k)*w.z;}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec3 n=normalize(vTn); ${pick} }`);
+    };
+    m.customProgramCacheKey = () => 'tri-' + kind; return m;
+  }
   const make = W.makeMats;
   W.makeMats = function () {
     make.apply(this, arguments); const M = W.mat;
@@ -53,6 +90,9 @@ float rN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rH(i)
     M.deck = relief(M.deck, 1.6, .6, 0);
     M.ground = ground(M.ground);
     M.trim = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x000000 }); M.trim.visible = !!U.value;
+    detail = detailTex(); triplanar(M.ground, 'ground'); triplanar(M.trim, 'stone');
+    const matte = side => new T.MeshPhongMaterial({ vertexColors: true, specular: 0x000000, side });
+    M.roof = triplanar(matte(T.FrontSide), 'roof'); M.lmS = triplanar(matte(T.DoubleSide), 'stone'); M.lmS.emissive = M.lm.emissive;
   };
   function toggle() { U.value = 1 - U.value; for (const [m, d] of mats) m.normalScale.set(d * U.value, d * U.value); W.mat.trim.visible = !!U.value; label(); }
   const b = document.createElement('button');
