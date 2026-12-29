@@ -88,7 +88,7 @@ W.promenades = function () {
     // bollards keep cars out at both ends
     for (const [n, dir] of [[e.a, 1], [e.b, -1]]) { const R = W.adj[n].filter(q => q.cls && q.cls < 3); if (!R.length) continue; const s0 = Math.max(...R.map(q => q.w / 2)) + 3; if (s0 > e.len - 1) continue; W.at(e, dir > 0 ? s0 : e.len - s0, o); for (let k = -half; k <= half + .01; k += half * 2 / Math.ceil(half * 2 / 1.65)) { const x = o.x - o.dz * k, z = o.z + o.dx * k; if (W.inside(x, z, W.h(x, z) + .5, .1) || W.asphalt(x, z) < .3) continue; const m = get(x, z)[0], y = W.h(x, z) + .1; m.cyl(x, y, z, .1, .12, .9, 0x23312b, 8); m.ball(x, y + .95, z, .13, 0xc9a24a); solid(x, z, 0, .28, .28, 1.05) } }
   }
-  W.glow = new T.MeshBasicMaterial({ vertexColors: true }); for (const [m, l] of M.values()) for (const [q, mt] of [[m, W.mat.lm], [l, W.glow]]) { if (!q.g.length) continue; const h = q.mesh(mt); h.castShadow = mt === W.mat.lm; h.geometry.computeBoundingSphere(); h.near = MOBILE ? 260 : 480; W.chunks.push(h); G.add(h) } W.promN = total; return G
+  W.glow = new T.MeshBasicMaterial({ vertexColors: true }); for (const [m, l] of M.values()) for (const [q, mt] of [[m, W.mat.lmS || W.mat.lm], [l, W.glow]]) { if (!q.g.length) continue; const h = q.mesh(mt); h.castShadow = mt !== W.glow; h.geometry.computeBoundingSphere(); h.near = MOBILE ? 260 : 480; W.chunks.push(h); G.add(h) } W.promN = total; return G
 };
 
 // ---------- horizon: wind farms to the north, Nikola Tesla airport and its traffic to the west
