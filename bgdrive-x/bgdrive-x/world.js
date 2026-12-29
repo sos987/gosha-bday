@@ -325,7 +325,7 @@ W.buildings = function () {
   const C = new Map(); W.blds.forEach((r, id) => {
     const x = r[0] / 10, z = r[1] / 10; if (clr.some(l => Math.hypot(x - l.x, z - l.z) < CLR[l.id])) return; const a = r[2] / 1000, w = r[3] / 20, d = r[4] / 20, c = Math.cos(a), s = Math.sin(a); let lo = 1e9, hi = -1e9; for (const u of [-w, w]) for (const v of [-d, d]) { const y = W.h(x + c * u - s * v, z + s * u + c * v); lo = Math.min(lo, y); hi = Math.max(hi, y) } W.addBox(x, z, a, w * 2, d * 2, lo - .6, (lo + hi) / 2 + r[5] / 10);
     const k = ck(x, z); let q = C.get(k); if (!q) C.set(k, q = [Math.floor((x + 12800) / CK) * CK - 12800 + CK / 2, Math.floor((z + 12800) / CK) * CK - 12800 + CK / 2, []]); q[2].push(r, id) });
-  for (const c of C.values()) W.lazy(G, c[0], c[1], 460, MOBILE ? 1500 : 4200, () => { B = new Map(); for (let i = 0; i < c[2].length; i += 2) one(c[2][i], c[2][i + 1]); const L = []; for (const b of B.values()) { const m = b.mesh(b.l === 11 ? W.mat.shop : b.l === 13 ? W.mat.trim || W.mat.solid : b.l > 9 ? W.mat.solid : W.mat.wall[b.l], b.l !== 11, b.l === 13 ? MOBILE ? 150 : 300 : b.l === 12 ? MOBILE ? 360 : 520 : b.l === 11 ? MOBILE ? 340 : 450 : MOBILE ? b.l === 10 ? 1300 : 1600 : 4600); m.castShadow = b.l < 11 || b.l === 13; m.receiveShadow = true; L.push(m) } B = new Map(); return L }); delete W.blds; return G
+  for (const c of C.values()) W.lazy(G, c[0], c[1], 460, MOBILE ? 1500 : 4200, () => { B = new Map(); for (let i = 0; i < c[2].length; i += 2) one(c[2][i], c[2][i + 1]); const L = []; for (const b of B.values()) { const m = b.mesh(b.l === 11 ? W.mat.shop : b.l === 13 ? W.mat.trim || W.mat.solid : b.l === 10 ? W.mat.roof || W.mat.solid : b.l > 9 ? W.mat.solid : W.mat.wall[b.l], b.l !== 11, b.l === 13 ? MOBILE ? 150 : 300 : b.l === 12 ? MOBILE ? 360 : 520 : b.l === 11 ? MOBILE ? 340 : 450 : MOBILE ? b.l === 10 ? 1300 : 1600 : 4600); m.castShadow = b.l < 11 || b.l === 13; m.receiveShadow = true; L.push(m) } B = new Map(); return L }); delete W.blds; return G
 };
 
 // ---------- bridges
@@ -360,7 +360,7 @@ W.buildBridges = function () {
       for (const sg of [1, -1]) W.addBox(o.x - o.dz * sg * 15.5, o.z + o.dx * sg * 15.5, 0, 5, 5, -5, 40)
     }
     if (id === 'gazela') for (const f of [.36, .64]) { const c = W.at(e, L * f, {}); for (const k of [-8, 8]) m.beam(c.x - c.dz * k, -5, c.z + c.dx * k, c.x - c.dz * k + c.dx * (f < .5 ? 34 : -34), y(L * f) - 3, c.z + c.dx * k + c.dz * (f < .5 ? 34 : -34), 1.7, 0x9fa6a4, 4) }
-    G.add(m.mesh()); return b
+    G.add(m.mesh(W.mat.lmS || W.mat.lm)); return b
   });
   const o = {}; W.onBridge = (x, z) => { for (const b of W.br) { const e = b.e; for (let i = 1; i < e.x.length; i++) { const L = e.s[i] - e.s[i - 1], dx = (e.x[i] - e.x[i - 1]) / L, dz = (e.z[i] - e.z[i - 1]) / L, t = (x - e.x[i - 1]) * dx + (z - e.z[i - 1]) * dz, k = -(x - e.x[i - 1]) * dz + (z - e.z[i - 1]) * dx; if (t < -.5 || t > L + .5 || Math.abs(k) > b.w / 2) continue; o.b = b; o.y = b.y(e.s[i - 1] + t); o.k = k; o.nx = -dz; o.nz = dx; return o } } return null };
   // height a wheel or foot rests on; a deck only counts once you are already level with it
@@ -381,7 +381,7 @@ W.buildTunnel = function () {
     if (cov) { strip(a => P3(a, -w, q.y(a) + 5.4), a => P3(a, w, q.y(a) + 5.4), s, s2, 0xa9a598); if (i % 2) for (const k of [-2.6, 2.6]) { const c1 = P3(mid, k, 0); W.at(e, mid, o); li.box(c1[0], q.y(mid) + 5.2, c1[2], .35, .1, 3, 0xffe9b8, Math.atan2(o.dx, o.dz)) } } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const dm = W.mat.deck.clone(); dm.side = T.DoubleSide; G.add(new T.Mesh(g, dm));
   for (const [s, f] of [[q.a, 1], [e.len - q.b, -1]]) { W.at(e, s, o); const y = q.y(s), top = W.h(o.x, o.z) + 1.3, ry = Math.atan2(-o.dx * f, -o.dz * f); m.box(o.x, y + 5.3, o.z, w * 2 + 5, Math.max(1.2, top - y - 5.3), 1.1, 0xd9d2c0, ry); for (const k of [-1, 1]) m.box(o.x - o.dz * k * (w + 1.2), y - 1, o.z + o.dx * k * (w + 1.2), 2.3, Math.max(6.5, top - y + 1), 1.2, 0xd9d2c0, ry); sign(G, 'ТЕРАЗИЈСКИ ТУНЕЛ', o.x - o.dx * f * .62, y + 6, o.z - o.dz * f * .62, 8.5, 1, ry, '#ffffff', '#12324b') }
-  G.add(m.mesh(), li.mesh(new T.MeshBasicMaterial({ vertexColors: true }))); return G
+  G.add(m.mesh(W.mat.lmS || W.mat.lm), li.mesh(new T.MeshBasicMaterial({ vertexColors: true }))); return G
 };
 
 // ---------- street props, generated per 160 m cell when the player comes near
