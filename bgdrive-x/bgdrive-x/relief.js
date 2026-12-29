@@ -52,8 +52,9 @@ float rN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rH(i)
     M.road = relief(M.road, 1.6, .6, 0);
     M.deck = relief(M.deck, 1.6, .6, 0);
     M.ground = ground(M.ground);
+    M.trim = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x000000 }); M.trim.visible = !!U.value;
   };
-  function toggle() { U.value = 1 - U.value; for (const [m, d] of mats) m.normalScale.set(d * U.value, d * U.value); label(); }
+  function toggle() { U.value = 1 - U.value; for (const [m, d] of mats) m.normalScale.set(d * U.value, d * U.value); W.mat.trim.visible = !!U.value; label(); }
   const b = document.createElement('button');
   const label = () => b.textContent = 'Relief: ' + (U.value ? 'on' : 'off');
   b.style.cssText = 'position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5;min-height:0;height:auto;padding:4px 10px;border:0;border-radius:12px;background:#0009;color:#fff;font:12px sans-serif;opacity:.8';

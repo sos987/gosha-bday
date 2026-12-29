@@ -76,6 +76,15 @@ W.terrain = function () {
     const C2 = H.slice(); for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; if (mk[k] && C2[k] > 1.5) H[k] = (C2[k] * 4 + C2[k - 1] + C2[k + 1] + C2[k - nx] + C2[k + nx]) / 8 }
     if (W.tun) { const e = W.tun.e, n = e.x.length - 1; W.tun.ya = raw(e.x[0], e.z[0]); W.tun.yb = raw(e.x[n], e.z[n]); W.tun.y = s => lerp(W.tun.ya, W.tun.yb, clamp(s / e.len, 0, 1)) }
   }
+  if (!/[?&]flat=1/.test(location.search)) { // experimental: rolling bumps, gentle on streets, none by water, landmarks, airport or tunnel
+    const road = new Uint8Array(nx * nz), o = {}; for (const e of W.edges) if (e.cls === 1 || e.cls === 2) for (let s = 0; s <= e.len; s += 11) { W.at(e, s, o); const i = Math.floor((o.x - x0) / GS), j = Math.floor((o.z - z0) / GS), k = j * nx + i; road[k] = road[k + 1] = road[k + nx] = road[k + nx + 1] = 1 }
+    const vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = sstep(0, 1, x - i), g = sstep(0, 1, z - j); return lerp(lerp(hash(i * 12.9 + j * 78.2), hash((i + 1) * 12.9 + j * 78.2), f), lerp(hash(i * 12.9 + (j + 1) * 78.2), hash((i + 1) * 12.9 + (j + 1) * 78.2), f), g) };
+    const air = m => m[0] === 'airport', flat = W.landmarks.map(m => [m[3], m[4], air(m) ? 900 : Math.hypot(m[5], m[6]) / 2 + 20]);
+    if (W.tun) { const e = W.tun.e; for (let k = 0; k < e.x.length; k++) flat.push([e.x[k], e.z[k], 130]) }
+    const M = new Float32Array(nx * nz).fill(1);
+    for (const [fx, fz, r] of flat) for (let j = Math.max(0, Math.floor((fz - r - 90 - z0) / GS)); j <= Math.min(nz - 1, (fz + r + 90 - z0) / GS); j++) for (let i = Math.max(0, Math.floor((fx - r - 90 - x0) / GS)); i <= Math.min(nx - 1, (fx + r + 90 - x0) / GS); i++) M[j * nx + i] *= sstep(r, r + 90, Math.hypot(x0 + i * GS - fx, z0 + j * GS - fz));
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, x = x0 + i * GS, z = z0 + j * GS; if (H[k] < 1.5) continue; const w = M[k] * sstep(30, 160, co(sd, x, z)); H[k] += w * (road[k] ? .55 : 1) * (vn(x / 190, z / 190) * 6 + vn(x / 70, z / 70) * 2.2) }
+  }
   W.parkL = Object.entries(W.parks);
   W.parkL.forEach(q => { const p = q[1]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]) } q.push([a, b, c, d]) });
   const g = new T.Group(), CH = 40, green = lin(0x7d9a4e), dgreen = lin(0x55783c), pave = lin(0xb3a892), nb = lin(0x93a45f), sand = lin(0xcdb98a), field1 = lin(0xa9ab62), field2 = lin(0x87974f), field3 = lin(0xb7a263), tmp = new T.Color(), mat = W.mat.ground;
@@ -282,6 +291,31 @@ W.buildings = function () {
       if (fl > 2) for (let j = 1; j < fl; j++) for (let i = 0; i < n; i++) { if (hash(id + i * 3.3 + (q2 < .6 ? 0 : j)) > .27) continue; const u = (i + .5) * cw - w / 2, y = top - (fl - j) * fh + .28; if (y < gy + 3.4) continue; bx(u, y, F + .55, 2.1, .16, 1.1, tr); bx(u, y + .16, F + 1.06, 2.1, .85, .06, DT[5]); for (const a2 of [-1, 1]) bx(u + a2 * 1.02, y + .16, F + .55, .06, .85, 1.05, DT[5]); if (hash(i + j * 7 + id) > .5) bx(u - .5, y + .95, F + 1.02, .7, .28, .28, DT[6]) }
       if (t === 0) for (const a2 of [-.28, .3]) if (hash(id * 3 + a2) > .35) bx(w * a2, top + .8, -d * .12, .8, Math.min(w, d) * .2 + 1.2, .6, DT[2])
     }
+    if (t < 2 && !W.dorcol(x, z)) { // experimental 3D sills, hoods, cornices and balconies on street-facing walls
+      const g = get(x, z, 13), lit = lin(0xf1eadb), dk = lin(0x34383d), fl = Math.floor(H / fh);
+      for (let i = 0; i < 4; i++) {
+        const A = cs[i], D = cs[(i + 1) % 4], L = i % 2 ? d : w, nu = [0, 1, 0, -1][i], nv = [1, 0, -1, 0][i], tu = (D[0] - A[0]) / L, tv = (D[1] - A[1]) / L;
+        if (!W.near(X((A[0] + D[0]) / 2 + nu * 7, (A[1] + D[1]) / 2 + nv * 7), Z((A[0] + D[0]) / 2 + nu * 7, (A[1] + D[1]) / 2 + nv * 7), null, 12)) continue;
+        const box = (m, y, out, bw, bh, bd, cl) => { // m: metres along the wall, out: distance of the box centre from it
+          const P = (a, b2, e) => { const al = m + a * bw / 2, o2 = out + e * bd / 2, u = A[0] + tu * al + nu * o2, v = A[1] + tv * al + nv * o2; return [X(u, v), y + b2 * bh, Z(u, v)] };
+          const wn = [c * nu - s * nv, 0, s * nu + c * nv], wt = [c * tu - s * tv, 0, s * tu + c * tv];
+          for (const [q3, n] of [[[[-1, 0, 1], [1, 0, 1], [1, 1, 1], [-1, 1, 1]], wn], [[[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]], [0, 1, 0]], [[[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], [0, -1, 0]], [[[1, 0, 1], [1, 0, -1], [1, 1, -1], [1, 1, 1]], wt], [[[-1, 0, -1], [-1, 0, 1], [-1, 1, 1], [-1, 1, -1]], [-wt[0], 0, -wt[2]]]]) {
+            const v0 = g.v, p4 = q3.map(k => P(...k)), e1 = [0, 1, 2].map(k => p4[1][k] - p4[0][k]), e2 = [0, 1, 2].map(k => p4[2][k] - p4[0][k]), flip = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2] < 0;
+            for (const p of p4) { g.p.push(...p); g.n.push(n[0] * 127, n[1] * 127, n[2] * 127); g.c.push(cl.r * 255, cl.g * 255, cl.b * 255) }
+            flip ? g.i.push(v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2) : g.i.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); g.v += 4 }
+        };
+        box(L / 2, top - .5, .2, L + .4, .45, .4, lit); box(L / 2, top - .72, .1, L + .2, .22, .2, lit);
+        const n = Math.max(1, Math.round(L / mw)), cw = L / n;
+        if (t === 0 && fl > 1) box(L / 2, top - (fl - 1) * fh - .15, .1, L, .24, .2, lit);
+        for (let j = 0; j < fl; j++) { const floorY = top - (j + 1) * fh; if (floorY < base + 3) break;
+          for (let k = 0; k < n; k++) { const m = (k + .5) * cw, bal = i % 2 === 0 && hash(id * 1.3 + k * 7.1 + (t ? 0 : j * 3.7)) < (t ? .3 : .16);
+            if (bal) { const bw = cw * .9; box(m, floorY, .55, bw, .16, 1.1, lit);
+              if (t) box(m, floorY + .16, 1.06, bw, .85, .09, lit);
+              else { box(m, floorY + 1.05, 1.06, bw, .07, .07, dk); for (let p = 0; p < 4; p++) box(m + (p / 3 - .5) * (bw - .08), floorY + .16, 1.06, .06, .9, .06, dk) } }
+            else if (kv === 0 || kv === 3 || kv === 4 || kv === 5) { box(m, floorY + fh * .12, .11, cw * .66, .13, .22, lit); if (kv !== 4) box(m, floorY + fh * .9, .08, cw * .62, .14, .16, lit) }
+          } }
+      }
+    }
     const nb = W.near(X(0, d / 2 + 5), Z(0, d / 2 + 5), null, 6), pst = nb ? W.prom(nb.e) : '', zn = W.zone(x, z), bare = pst === 'z' && hash(id * 1.9) > .22; if (!bare && t < 2 && (zn === 'old' && H > 13 || zn === 'kon' && w < 34 && H > 12 || zn === 'sub' && w < 30 && H > 9.5 && q2 < .55 && nb && nb.e.cls || zn === 'zemun' && w < 34 && q2 < .4 && x > -3700)) {
       const SH = W.SHOPS.length, g = get(x, z, 11), f = d / 2 + .12, N = Math.max(1, Math.round(w / 5)), yb = Math.min(W.h(X(-w / 2, f), Z(-w / 2, f)), W.h(X(w / 2, f), Z(w / 2, f))), kinds = [], key = Math.floor(x / 60) * 9999 + Math.floor(z / 60); let L = W.fronts.get(key); if (!L) W.fronts.set(key, L = []); const had = L.some(q => q.id === id);
       for (let i = 0; i < N; i++) { let k = hash(id * 3.17 + i * 7.31) * 16 | 0; if (pst === 's') { const T8 = [1, 16, 17, 18, 19, 20, 21, 12]; k = T8[hash(id * 5.3 + i * 2.9) * 8 | 0]; if (i && kinds[i - 1] === k) k = T8[(T8.indexOf(k) + 3) % 8] } else if (i && kinds[i - 1] === k) k = (k + 5) % 16; kinds.push(k); const u0 = -w / 2 + w * i / N, u1 = -w / 2 + w * (i + 1) / N, v = g.v, e = .002; g.p.push(X(u0, f), yb, Z(u0, f), X(u1, f), yb, Z(u1, f), X(u1, f), yb + 4.6, Z(u1, f), X(u0, f), yb + 4.6, Z(u0, f)); for (let j = 0; j < 4; j++) g.n.push(-s * 127, 0, c * 127); g.u.push(k / SH + e, 0, (k + 1) / SH - e, 0, (k + 1) / SH - e, 1, k / SH + e, 1); g.i.push(v, v + 1, v + 2, v, v + 2, v + 3); g.v += 4 }
@@ -291,7 +325,7 @@ W.buildings = function () {
   const C = new Map(); W.blds.forEach((r, id) => {
     const x = r[0] / 10, z = r[1] / 10; if (clr.some(l => Math.hypot(x - l.x, z - l.z) < CLR[l.id])) return; const a = r[2] / 1000, w = r[3] / 20, d = r[4] / 20, c = Math.cos(a), s = Math.sin(a); let lo = 1e9, hi = -1e9; for (const u of [-w, w]) for (const v of [-d, d]) { const y = W.h(x + c * u - s * v, z + s * u + c * v); lo = Math.min(lo, y); hi = Math.max(hi, y) } W.addBox(x, z, a, w * 2, d * 2, lo - .6, (lo + hi) / 2 + r[5] / 10);
     const k = ck(x, z); let q = C.get(k); if (!q) C.set(k, q = [Math.floor((x + 12800) / CK) * CK - 12800 + CK / 2, Math.floor((z + 12800) / CK) * CK - 12800 + CK / 2, []]); q[2].push(r, id) });
-  for (const c of C.values()) W.lazy(G, c[0], c[1], 460, MOBILE ? 1500 : 4200, () => { B = new Map(); for (let i = 0; i < c[2].length; i += 2) one(c[2][i], c[2][i + 1]); const L = []; for (const b of B.values()) { const m = b.mesh(b.l === 11 ? W.mat.shop : b.l > 9 ? W.mat.solid : W.mat.wall[b.l], b.l !== 11, b.l === 12 ? MOBILE ? 360 : 520 : b.l === 11 ? MOBILE ? 340 : 450 : MOBILE ? b.l === 10 ? 1300 : 1600 : 4600); m.castShadow = b.l < 11; m.receiveShadow = true; L.push(m) } B = new Map(); return L }); delete W.blds; return G
+  for (const c of C.values()) W.lazy(G, c[0], c[1], 460, MOBILE ? 1500 : 4200, () => { B = new Map(); for (let i = 0; i < c[2].length; i += 2) one(c[2][i], c[2][i + 1]); const L = []; for (const b of B.values()) { const m = b.mesh(b.l === 11 ? W.mat.shop : b.l === 13 ? W.mat.trim || W.mat.solid : b.l > 9 ? W.mat.solid : W.mat.wall[b.l], b.l !== 11, b.l === 13 ? MOBILE ? 150 : 300 : b.l === 12 ? MOBILE ? 360 : 520 : b.l === 11 ? MOBILE ? 340 : 450 : MOBILE ? b.l === 10 ? 1300 : 1600 : 4600); m.castShadow = b.l < 11 || b.l === 13; m.receiveShadow = true; L.push(m) } B = new Map(); return L }); delete W.blds; return G
 };
 
 // ---------- bridges
